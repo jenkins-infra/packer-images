@@ -7,6 +7,7 @@
   vars:
     # TODO: track with updatecli
     ansible_python_interpreter: /usr/local/bin/python3.15
+    ansible_remote_tmp: /tmp
 
   environment:
     # TODO: check if it can be removed when ansible provisioning is completed
