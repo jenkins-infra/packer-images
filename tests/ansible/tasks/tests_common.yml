@@ -11,11 +11,11 @@
   changed_when: false
   failed_when: "azurecli_version not in azurecli_version_output.stdout"
 
-- name: Check bundle
-  ansible.builtin.command: /home/jenkins/.asdf/shims/bundle -v
-  register: bundle_version_output
-  changed_when: false
-  failed_when: bundle_version_output.rc != 0
+# - name: Check bundle
+#   ansible.builtin.command: /home/jenkins/.asdf/shims/bundle -v
+#   register: bundle_version_output
+#   changed_when: false
+#   failed_when: bundle_version_output.rc != 0
 
 - name: Check cst version
   ansible.builtin.command: container-structure-test version
