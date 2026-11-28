@@ -50,7 +50,7 @@ command:
     exec: helmfile --version
     exit-status: 0
     stdout:
-      - 1.8.5
+      - 1.8.6
   helmplugins:
     exec: helm plugin list
     exit-status: 0
