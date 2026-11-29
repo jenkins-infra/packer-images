@@ -72,9 +72,11 @@ build {
   }
 
   provisioner "shell" {
+    execute_command = "{{ .Vars }} sudo -E su - jenkins -c \"bash -eu '{{ .Path }}'\""
+
     inline = [
       "cd /tmp/ansible-tests",
-      "sudo -u jenkins /usr/local/ansible-venv/bin/ansible-playbook playbook-linux.yml --inventory 'localhost,' --connection local"
+      "/usr/local/ansible-venv/bin/ansible-playbook playbook-linux.yml --inventory 'localhost,' --connection local"
     ]
   }
 
