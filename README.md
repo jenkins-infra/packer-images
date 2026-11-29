@@ -66,7 +66,7 @@ With the requirements verified locally, execute the following command:
 export PKR_VAR_image_type=docker
 export PKR_VAR_agent_os_type=ubuntu
 export PKR_VAR_agent_os_version=22.04
-export PKR_VAR_architecture=arm64
+export PKR_VAR_architecture="$(uname -m)"
 ```
 
 * Initialise packer on first run
