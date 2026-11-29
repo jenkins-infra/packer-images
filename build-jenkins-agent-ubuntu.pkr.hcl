@@ -20,6 +20,11 @@ build {
     os_type       = "Linux"
   }
 
+  # For testing Ansible against an existing docker image
+  source "docker.test" {
+    name = "local"
+  }
+
   provisioner "shell" {
     only             = ["docker.ubuntu"]
     environment_vars = local.provisioning_env_vars
@@ -27,22 +32,26 @@ build {
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./provisioning/add_auth_key_to_user.sh"
     destination = "/tmp/add_auth_key_to_user.sh"
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./provisioning/get-fileshare-signed-url.sh"
     destination = "/tmp/get-fileshare-signed-url.sh"
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./gpg-keys"
     destination = "/tmp/gpg-keys"
   }
 
   provisioner "ansible" {
-    playbook_file = "./provisioning/ansible/provision.yml"
+    except          = ["docker.local"]
+    playbook_file   = "./provisioning/ansible/provision.yml"
     extra_arguments = [
       # The `@` prefix makes Ansible read the variables from a file instead of the
       # command line, so the whole tools-versions.yml is loaded as playbook variables.
@@ -56,6 +65,7 @@ build {
   }
 
   provisioner "shell" {
+    except           = ["docker.local"]
     environment_vars = local.provisioning_env_vars
     execute_command  = "chmod +x {{ .Path }}; {{ .Vars }} sudo -E bash '{{ .Path }}'"
     script           = "./provisioning/ubuntu-provision.sh"
