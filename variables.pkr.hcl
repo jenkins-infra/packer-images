@@ -65,3 +65,8 @@ variable "locale" {
   type    = string
   default = "en_US.UTF-8"
 }
+
+variable "is_ci" {
+  type    = bool
+  default = false
+}
