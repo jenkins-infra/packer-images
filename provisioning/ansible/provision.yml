@@ -43,3 +43,4 @@
     - install_qemu
     - install_packer
     - install_nodejs
+    - setuser

@@ -99,30 +99,6 @@ function install_ssh_requirements() {
   apt-get install --yes --no-install-recommends openssh-client
 }
 
-## Ensure that there is a user named "jenkins" created and configured
-function setuser() {
-  groupadd --gid="${groupid}" "${groupname}"
-
-  # jenkins should not be able to run sudo commands
-  useradd --create-home \
-    --home-dir "${userhome}" \
-    --uid "${userid}" \
-    --gid "${groupid}" \
-    --shell /bin/bash \
-    "${username}"
-
-  # Add authorized keys to jenkins user
-  mkdir -p "${userhome}/.ssh"
-  curl --fail --silent --location --show-error "${OPENSSH_AUTHORIZED_KEYS_URL}" --output "${userhome}/.ssh/authorized_keys"
-  chmod 0700 "${userhome}/.ssh"
-  chmod 0600 "${userhome}/.ssh/authorized_keys"
-  chown -R "${username}:${groupname}" "${userhome}/.ssh"
-
-  # Create agent folder
-  mkdir -p "${userhome}/agent"
-  chown -R "${username}:${groupname}" "${userhome}/agent"
-}
-
 ## Install asdf on the default user's home
 function install_asdf() {
   local archive profile_script
@@ -362,7 +338,6 @@ function main() {
   copy_custom_scripts
   set_locale # Define the locale
   clean_apt
-  setuser # Define user Jenkins before all (to allow installing stuff in its home dir)
   install_ssh_requirements # Ensure that OpenSSH CLI and SSH agent are installed
   install_asdf # Before all the others but after the jenkins home is created
   install_docker # needed by the pipeline

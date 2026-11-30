@@ -1,0 +1,7 @@
+---
+# Fixed values rather than tools-versions.yml entries, which track tool versions.
+jenkins_username: jenkins
+jenkins_userid: 1001
+jenkins_groupname: jenkins
+jenkins_groupid: 1001
+jenkins_userhome: /home/jenkins

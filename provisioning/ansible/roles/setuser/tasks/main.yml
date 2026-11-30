@@ -1,0 +1,42 @@
+---
+- name: Create the Jenkins group
+  ansible.builtin.group:
+    name: "{{ jenkins_groupname }}"
+    gid: "{{ jenkins_groupid }}"
+    state: present
+
+# No sudo access on purpose: the agent user must not be able to run sudo commands.
+- name: Create the Jenkins user
+  ansible.builtin.user:
+    name: "{{ jenkins_username }}"
+    uid: "{{ jenkins_userid }}"
+    group: "{{ jenkins_groupname }}"
+    home: "{{ jenkins_userhome }}"
+    create_home: true
+    shell: /bin/bash
+    state: present
+
+- name: Create the Jenkins SSH directory
+  ansible.builtin.file:
+    path: "{{ jenkins_userhome }}/.ssh"
+    state: directory
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+    mode: "0700"
+
+- name: Add the authorized keys to the Jenkins user
+  ansible.builtin.get_url:
+    url: "{{ openssh_authorized_keys_url }}"
+    dest: "{{ jenkins_userhome }}/.ssh/authorized_keys"
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+    mode: "0600"
+
+# The agent working directory, where the Jenkins controller drops the remoting jar.
+- name: Create the Jenkins agent directory
+  ansible.builtin.file:
+    path: "{{ jenkins_userhome }}/agent"
+    state: directory
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+    mode: "0755"
