@@ -18,11 +18,11 @@ helm_git_version: 1.5.2
 helm_secrets_version: 4.7.11
 helm_version: 4.3.2
 helmfile_version: 1.8.6
-jdk11_version: 11.0.33+10
+jdk11_version: 11.0.33.1+1
 jdk17_version: 17.0.21.1+2
 jdk21_version: 21.0.13.1+2
 jdk25_version: 25.0.5.1+2
-jdk8_version: 1.8.0_512-b09
+jdk8_version: 1.8.0_514-b01
 jenkins_remoting_version: 3396.ve02b_5cde31b_2
 jq_version: 1.8.2
 jxreleaseversion_version: 2.10.8
