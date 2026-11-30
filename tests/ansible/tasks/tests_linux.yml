@@ -1,25 +1,30 @@
+# yamllint disable rule:line-length
 ---
-# Debug
-- name: Display executable resolution
-  ansible.builtin.shell: |
-    echo "PATH=$PATH"
-    for command in node npm go asdf ruby; do
-      printf '%-8s %s\n' "$command" "$(command -v "$command" || echo NOT_FOUND)"
-    done
+- name: Check ansible core version
+  ansible.builtin.command: /usr/local/ansible-venv/bin/ansible --version
+  register: ansible_core_version_output
   changed_when: false
+  failed_when: ansible_core_version not in ansible_core_version_output.stdout
+
 - name: Check asdf version
   ansible.builtin.command: asdf version
   environment:
     PATH: "/home/jenkins/.asdf/bin:/home/jenkins/.asdf/shims:{{ ansible_facts['env']['PATH'] }}"
   register: asdf_version_output
   changed_when: false
-  failed_when: "asdf_version not in asdf_version_output.stdout"
+  failed_when: asdf_version not in asdf_version_output.stdout
 
 - name: Check azcopy version
   ansible.builtin.command: azcopy --version
   register: azcopy_version_output
   changed_when: false
-  failed_when: "azcopy_version not in azcopy_version_output.stdout"
+  failed_when: azcopy_version not in azcopy_version_output.stdout
+
+- name: Check bc version
+  ansible.builtin.command: bc --version
+  register: bc_version
+  changed_when: false
+  failed_when: bc_version.rc != 0
 
 - name: Check datadog-agent version
   ansible.builtin.command: datadog-agent version
@@ -31,13 +36,13 @@
   ansible.builtin.command: doctl version
   register: doctl_version_output
   changed_when: false
-  failed_when: "doctl_version not in doctl_version_output.stdout"
+  failed_when: doctl_version not in doctl_version_output.stdout
 
 - name: Check git version
   ansible.builtin.command: git --version
   register: git_version_output
   changed_when: false
-  failed_when: "git_linux_version not in git_version_output.stdout"
+  failed_when: git_linux_version not in git_version_output.stdout
 
 - name: Check Go version
   ansible.builtin.command: go version
@@ -45,19 +50,19 @@
     PATH: "/opt/nodejs/bin:/usr/local/go/bin:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:{{ ansible_facts['env']['PATH'] }}"
   register: go_version_output
   changed_when: false
-  failed_when: "golang_version not in go_version_output.stdout"
+  failed_when: golang_version not in go_version_output.stdout
 
 - name: Check golangci-lint version
   ansible.builtin.command: golangci-lint --version
   register: golangcilint_version_output
   changed_when: false
-  failed_when: "golangcilint_version not in golangcilint_version_output.stdout"
+  failed_when: golangcilint_version not in golangcilint_version_output.stdout
 
 - name: Check Helm version
   ansible.builtin.command: helm version
   register: helm_version_output
   changed_when: false
-  failed_when: "helm_version not in helm_version_output.stdout"
+  failed_when: helm_version not in helm_version_output.stdout
 
 - name: Check Helm plugins (regex pattern matching)
   ansible.builtin.command: helm plugin list
@@ -72,37 +77,37 @@
   ansible.builtin.command: helmfile --version
   register: helmfile_version_output
   changed_when: false
-  failed_when: "helmfile_version not in helmfile_version_output.stdout"
+  failed_when: helmfile_version not in helmfile_version_output.stdout
 
 - name: Check JDK 8 version
   ansible.builtin.command: /opt/jdk-8/bin/java -version
   register: jdk8_version_output
   changed_when: false
-  failed_when: "jdk8_version not in jdk8_version_output.stderr"
+  failed_when: jdk8_version not in jdk8_version_output.stderr
 
 - name: Check JDK 11 version
   ansible.builtin.command: /opt/jdk-11/bin/java --version
   register: jdk11_version_output
   changed_when: false
-  failed_when: "jdk11_version not in jdk11_version_output.stdout"
+  failed_when: jdk11_version not in jdk11_version_output.stdout
 
 - name: Check JDK 17 version
   ansible.builtin.command: /opt/jdk-17/bin/java --version
   register: jdk17_version_output
   changed_when: false
-  failed_when: "jdk17_version not in jdk17_version_output.stdout"
+  failed_when: jdk17_version not in jdk17_version_output.stdout
 
 - name: Check JDK 21 version
   ansible.builtin.command: /opt/jdk-21/bin/java --version
   register: jdk21_version_output
   changed_when: false
-  failed_when: "jdk21_version not in jdk21_version_output.stdout"
+  failed_when: jdk21_version not in jdk21_version_output.stdout
 
 - name: Check JDK 25 version
   ansible.builtin.command: /opt/jdk-25/bin/java --version
   register: jdk25_version_output
   changed_when: false
-  failed_when: "jdk25_version not in jdk25_version_output.stdout"
+  failed_when: jdk25_version not in jdk25_version_output.stdout
 
 - name: Check Maven with JDK 21 (environment variable)
   ansible.builtin.command: mvn -v
@@ -110,13 +115,14 @@
     JAVA_HOME: /opt/jdk-21
   register: maven_version_output
   changed_when: false
-  failed_when: "maven_version not in maven_version_output.stdout"
+  failed_when: maven_version not in maven_version_output.stdout
 
 - name: Check Node.js version (with negation check)
   ansible.builtin.command: node --version
   register: nodejs_version_output
   changed_when: false
   failed_when: >
+    npm_version_output.rc != 0 or
     nodejs_linux_version not in nodejs_version_output.stdout or
     'Please install a version by running one of the following' in nodejs_version_output.stdout
 
@@ -130,19 +136,23 @@
   ansible.builtin.command: playwright --version
   register: playwright_version_output
   changed_when: false
-  failed_when: "playwright_version not in playwright_version_output.stdout"
+  failed_when: playwright_version not in playwright_version_output.stdout
 
 - name: Check Playwright installed browsers
   ansible.builtin.command: playwright install --list
   register: playwright_browsers
   changed_when: false
-  failed_when: "playwright_browsers.rc != 0 or 'chromium' not in playwright_browsers.stdout"
+  failed_when: >
+    playwright_browsers.rc != 0 or
+    'chromium_headless_shell' not in playwright_browsers.stdout or
+    'ffmpeg' not in playwright_browsers.stdout
 
 - name: Check Python3 version
-  ansible.builtin.command: python3 --version
+  # TODO: track with updatecli
+  ansible.builtin.command: /usr/local/bin/python3.15 --version
   register: python3_version_output
   changed_when: false
-  failed_when: python3_version_output.rc != 0
+  failed_when: python3_version not in python3_version_output.stdout
 
 - name: Check rsync version
   ansible.builtin.command: rsync --version
@@ -164,13 +174,13 @@
   ansible.builtin.command: sops --version
   register: sops_version_output
   changed_when: false
-  failed_when: "sops_version not in sops_version_output.stdout"
+  failed_when: sops_version not in sops_version_output.stdout
 
 - name: Check typos version
   ansible.builtin.command: typos --version
   register: typos_version_output
   changed_when: false
-  failed_when: "typos_version not in typos_version_output.stdout"
+  failed_when: typos_version not in typos_version_output.stdout
 
 - name: Check unzip version
   ansible.builtin.command: unzip -v
@@ -182,7 +192,7 @@
   ansible.builtin.command: xq --version
   register: xq_version_output
   changed_when: false
-  failed_when: "xq_version not in xq_version_output.stdout"
+  failed_when: xq_version not in xq_version_output.stdout
 
 - name: Check yamllint version
   ansible.builtin.command: yamllint -v
@@ -196,11 +206,11 @@
   changed_when: false
   failed_when: zip_version.rc != 0
 
-- name: Check rng-tools package
-  ansible.builtin.command: dpkg-query -W -f='${Status}' rng-tools5
-  register: rng_tools_package
+- name: Check rngd version
+  ansible.builtin.command: rngd --version
+  register: rngd_version
   changed_when: false
-  failed_when: "'install ok installed' not in rng_tools_package.stdout"
+  failed_when: rngd_version.rc != 0
 
 - name: Check SSH agent command
   ansible.builtin.command: which ssh-agent
