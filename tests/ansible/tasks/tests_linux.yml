@@ -1,6 +1,16 @@
 ---
+# Debug
+- name: Display executable resolution
+  ansible.builtin.shell: |
+    echo "PATH=$PATH"
+    for command in node npm go asdf ruby; do
+      printf '%-8s %s\n' "$command" "$(command -v "$command" || echo NOT_FOUND)"
+    done
+  changed_when: false
 - name: Check asdf version
   ansible.builtin.command: asdf version
+  environment:
+    PATH: "/home/jenkins/.asdf/bin:/home/jenkins/.asdf/shims:{{ ansible_facts['env']['PATH'] }}"
   register: asdf_version_output
   changed_when: false
   failed_when: "asdf_version not in asdf_version_output.stdout"
@@ -31,6 +41,8 @@
 
 - name: Check Go version
   ansible.builtin.command: go version
+  environment:
+    PATH: "/opt/nodejs/bin:/usr/local/go/bin:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:{{ ansible_facts['env']['PATH'] }}"
   register: go_version_output
   changed_when: false
   failed_when: "golang_version not in go_version_output.stdout"
@@ -140,6 +152,8 @@
 
 - name: Check Ruby versions via asdf
   ansible.builtin.command: asdf list ruby
+  environment:
+    PATH: "/home/jenkins/.asdf/bin:/home/jenkins/.asdf/shims:{{ ansible_facts['env']['PATH'] }}"
   register: ruby_versions
   changed_when: false
   failed_when: >

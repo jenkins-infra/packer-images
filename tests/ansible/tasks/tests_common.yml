@@ -91,6 +91,8 @@
 
 - name: Check npm (with negation check)
   ansible.builtin.command: npm --version
+  environment:
+    PATH: "/home/jenkins/.asdf/bin:/home/jenkins/.asdf/shims:{{ ansible_facts['env']['PATH'] }}"
   register: npm_version_output
   changed_when: false
   failed_when: "'No preset version installed for command npm' in npm_version_output.stdout or 'No preset version installed for command npm' in npm_version_output.stderr"
