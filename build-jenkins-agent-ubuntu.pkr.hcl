@@ -82,7 +82,6 @@ build {
   }
 
   provisioner "shell" {
-    except          = var.is_ci ? ["docker.local"] : []
     execute_command = "{{ .Vars }} sudo -E su - jenkins -c \"bash -eu '{{ .Path }}'\""
 
     inline = [
