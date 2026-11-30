@@ -154,6 +154,12 @@
   changed_when: false
   failed_when: python3_version not in python3_version_output.stdout
 
+- name: Check Python3 package version versus source version (they should differ)
+  ansible.builtin.command: python3 --version
+  register: python3_package_version_output
+  changed_when: false
+  failed_when: python3_version in python3_package_version_output.stdout
+
 - name: Check rsync version
   ansible.builtin.command: rsync --version
   register: rsync_version
