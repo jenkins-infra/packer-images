@@ -62,7 +62,7 @@ With the requirements verified locally, execute the following command:
 * Define the target to build:
 
 ```bash
-# Means: "Build the ubuntu-22.04 agent for Docker for the architecture corresponding to my host (here if you're on a recent Mac)
+# Means: "Build the ubuntu-22.04 agent for Docker for the architecture corresponding to my host"
 export PKR_VAR_image_type=docker
 export PKR_VAR_agent_os_type=ubuntu
 export PKR_VAR_agent_os_version=22.04
