@@ -41,23 +41,10 @@ targets:
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: $.windows_pwsh_version
-    scmid: default
-  updatePwshVersionInGoss:
-    name: Update the `Pwsh` version in the goss test
-    kind: yaml
-    spec:
-      engine: "yamlpath"
       files:
-        - "tests/goss-windows.yaml"
-      key: $.command.pwsh.stdout[0]
-    transformers:
-      - replacer:
-          from: "."
-          to: ".*"
-      - addprefix: "/"
-      - addsuffix: "/"
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: $.windows_pwsh_version
     scmid: default
 
 actions:

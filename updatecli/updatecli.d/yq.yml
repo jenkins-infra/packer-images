@@ -40,16 +40,10 @@ targets:
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.yq_version"
-    scmid: default
-  updateVersionInGoss:
-    name: "Update the `yq` version in the goss test"
-    kind: yaml
-    spec:
       files:
-        - tests/goss-common.yaml
-      key: $.command.yq.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.yq_version"
     scmid: default
 
 actions:

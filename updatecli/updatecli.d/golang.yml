@@ -30,20 +30,14 @@ sources:
 
 targets:
   updateVersion:
-    name: "Update the `Golang` version in the tools-versions.yml file"
+    name: "Update the `Golang` version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     sourceid: getGolangVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.golang_version"
-    scmid: default
-  updateVersionInGoss:
-    name: Update the `Golang` version in the goss test
-    kind: yaml
-    spec:
       files:
-        - tests/goss-linux.yaml
-      key: $.command.golang.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.golang_version"
     scmid: default
 
 actions:

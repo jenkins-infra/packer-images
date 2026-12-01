@@ -55,27 +55,10 @@ targets:
     sourceid: rubyDockerImageLatestVersion
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: $.ruby_version
-    scmid: default
-  updateGossLinux:
-    name: Update the Ruby version in the goss test file for linux
-    sourceid: rubyDockerImageLatestVersion
-    kind: yaml
-    spec:
-      files:
-        - tests/goss-linux.yaml
-      key: $.command.ruby.stdout[1]
-    scmid: default
-  updateGossWindows:
-    name: Update the Ruby version in the goss test file for windows
-    sourceid: rubyDockerImageLatestVersion
-    kind: yaml
-    spec:
-      engine: "yamlpath"
-      files:
-        - tests/goss-windows.yaml
-      key: $.command.ruby.stdout[0]
     scmid: default
 
 actions:

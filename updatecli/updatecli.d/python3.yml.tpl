@@ -76,37 +76,13 @@ conditions:
       command: curl --silent --show-error --fail --head https://www.python.org/ftp/python/{{ source "lastVersion" }}/Python-{{ source "lastVersion" }}.tgz
 
 targets:
-  updateVersion:
-    name: Bump `python3` version in the tools-versions.yml file to `{{ source "lastVersion" }}`
+  updateVersionInAnsibleTests:
+    name: Bump `python3` version in Ansible expected versions to `{{ source "lastVersion" }}`
     sourceid: lastVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
+      file: tests/ansible/expected-versions.yml
       key: "$.python3_version"
-    scmid: default
-  updateVersionInGoss:
-    name: Bump `python3` version in goss tests to `{{ source "lastVersion" }}`
-    sourceid: lastVersion
-    kind: yaml
-    spec:
-      engine: "yamlpath"
-      files:
-        - tests/goss-linux.yaml
-        - tests/goss-windows.yaml
-      key: $.command.python3.stdout[0]
-    scmid: default
-  updatePythonExecInGoss:
-    name:  Bump `python3` (stripped) version in Goss tests exec
-    kind: yaml
-    sourceid: {{ if eq (lower $type) "patch" }}currentLine{{ else }}strippedLastVersion{{ end }}
-    transformers:
-      - addprefix: '/usr/local/bin/python'
-      - addsuffix: ' --version'
-    spec:
-      # TODO: update Windows tests too when they'll specify a specific minor version
-      files:
-        - tests/goss-linux.yaml
-      key: $.command.python3.exec
     scmid: default
 
 actions:

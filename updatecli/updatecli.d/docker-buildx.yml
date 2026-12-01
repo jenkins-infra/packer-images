@@ -32,7 +32,9 @@ targets:
     name: Update docker buildx version in the Packer default values
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: "$.docker_buildx_version"
     scmid: default
 

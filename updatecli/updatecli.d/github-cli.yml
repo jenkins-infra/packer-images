@@ -29,20 +29,14 @@ sources:
 
 targets:
   updateVersion:
-    name: "Update the `GitHub CLI (gh)` version in the tools-versions.yml file"
+    name: "Update the `GitHub CLI (gh)` version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.gh_version"
-    scmid: default
-  updateVersionInGoss:
-    name: Update the `GitHub CLI (gh)` version in the goss test
-    kind: yaml
-    spec:
       files:
-        - tests/goss-common.yaml
-      key: $.command.gh_cli.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.gh_version"
     scmid: default
 
 actions:

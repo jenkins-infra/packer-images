@@ -22,20 +22,14 @@ sources:
 
 targets:
   updateVersion:
-    name: Update `nuget` version in the tools-versions.yml file
+    name: Update `nuget` version in provisioning's tools-versions.yml and tests' expected-versions.yml files
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
-      key: $.nuget_version
-    scmid: default
-  updateVersionInGoss:
-    name: Update `nuget` version in the Windows goss test harness
-    kind: yaml
-    spec:
       files:
-        - tests/goss-windows.yaml
-      key: $.command.nuget.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: $.nuget_version
     scmid: default
 
 actions:
