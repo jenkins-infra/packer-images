@@ -29,20 +29,14 @@ sources:
 
 targets:
   updateVersion:
-    name: "Update the `typos` version in the tools-versions.yml file"
+    name: "Update the `typos` version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.typos_version"
-    scmid: default
-  updateTyposVersionInGoss:
-    name: Update the `typos` version in the goss test
-    kind: yaml
-    spec:
       files:
-        - tests/goss-linux.yaml
-      key: $.command.typos.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.typos_version"
     scmid: default
 
 actions:
