@@ -123,16 +123,6 @@ build {
     pause_before = "1m"
   }
 
-  #provisioner "file" {
-  #  source      = "./tests/goss-windows.yaml"
-  #  destination = "C:/goss-windows.yaml"
-  #}
-
-  #provisioner "file" {
-  #  source      = "./tests/goss-common.yaml"
-  #  destination = "C:/goss-common.yaml"
-  #}
-
   provisioner "breakpoint" {
     note    = "Enable this breakpoint to pause before trying to run goss tests"
     disable = true
@@ -145,21 +135,45 @@ build {
     ]
   }
 
-  #provisioner "powershell" {
-  #  max_retries      = 2
-  #  environment_vars = local.provisioning_env_vars
-  #  inline = [
-  #    "goss --version",
-  #    "$ErrorActionPreference = 'SilentlyContinue'",
-  #    "if (Test-Path C:/goss-windows-${var.agent_os_version}.yaml) { goss --gossfile C:/goss-windows-${var.agent_os_version}.yaml ${local.common_goss_args} } else { Write-Host 'INFO: no dedicated Windows ${var.agent_os_version} goss file'}",
-  #    "$ErrorActionPreference = 'Stop'",
-  #    "goss --gossfile C:/goss-windows.yaml ${local.common_goss_args}",
-  #    "goss --gossfile C:/goss-common.yaml ${local.common_goss_args}",
-  #    "Remove-Item -Force C:/goss-windows.yaml",
-  #    "Remove-Item -Force C:/goss-common.yaml",
-  #    "Remove-Item -Force C:/visualstudio.vsconfig",
-  #  ]
-  #}
+  provisioner "shell-local" {
+    inline_shebang = "/bin/bash -e"
+    inline = [
+      "pip install --no-cache-dir \"pywinrm==${var.pywinrm_version}\"",
+      "ansible-galaxy collection install -r tests/ansible/requirements.yml",
+    ]
+  }
+
+  provisioner "powershell" {
+    only   = ["azure-arm.windows"]
+    script = "./provisioning/ConfigureRemotingForAnsible.ps1"
+  }
+
+  provisioner "ansible" {
+    only                = ["azure-arm.windows"]
+    playbook_file       = "tests/ansible/playbook-windows.yml"
+    skip_version_check  = false
+    user                = local.windows_winrm_user[var.image_type]
+    use_proxy           = false
+    extra_arguments = [
+      "-e",
+      "ansible_winrm_server_cert_validation=ignore",
+      "-e",
+      "ansible_winrm_transport=ntlm",
+    ]
+  }
+
+  provisioner "ansible" {
+    only            = ["amazon-ebs.windows"]
+    playbook_file   = "tests/ansible/playbook-windows.yml"
+    user            = "Administrator"
+    use_proxy       = false
+    extra_arguments = [
+      "-e",
+      "ansible_winrm_server_cert_validation=ignore",
+      "-e",
+      "ansible_winrm_transport=ntlm",
+    ]
+  }
 
   # This provisioner must be the last for Azure builds, after reboots
   # Note: skipped on pull requests

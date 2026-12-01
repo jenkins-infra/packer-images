@@ -1,0 +1,19 @@
+---
+- name: Check JDK 11
+  ansible.windows.win_command: 'C:\tools\jdk-11\bin\java.exe --version'
+  register: jdk11_result
+  changed_when: false
+  failed_when: >
+    jdk11_result.rc != 0 or
+    jdk11_version not in jdk11_result.stdout
+
+- name: Check Datadog agent installation
+  ansible.windows.win_stat:
+    path: 'C:\Program Files\Datadog\Datadog agent\bin'
+  register: datadog_agent
+
+- name: Assert Datadog agent installation
+  ansible.builtin.assert:
+    that:
+      - datadog_agent.stat.exists
+      - datadog_agent.stat.isdir
