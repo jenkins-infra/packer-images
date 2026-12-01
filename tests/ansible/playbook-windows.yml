@@ -1,0 +1,10 @@
+---
+- name: Windows tests
+  hosts: all
+  gather_facts: true
+  vars_files:
+    - expected-versions.yml
+
+  tasks:
+    - name: Import Windows tests
+      ansible.builtin.import_tasks: tasks/tests_windows.yml
