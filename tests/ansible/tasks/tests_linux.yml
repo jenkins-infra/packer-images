@@ -148,8 +148,7 @@
     'ffmpeg' not in playwright_browsers.stdout
 
 - name: Check Python3 version
-  # TODO: track with updatecli
-  ansible.builtin.command: /usr/local/bin/python3.15 --version
+  ansible.builtin.command: "{{ python3_executable_path }} --version"
   register: python3_version_output
   changed_when: false
   failed_when: python3_version not in python3_version_output.stdout

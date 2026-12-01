@@ -5,8 +5,7 @@
   vars_files:
     - expected-versions.yml
   vars:
-    # TODO: track with updatecli
-    ansible_python_interpreter: /usr/local/bin/python3.15
+    ansible_python_interpreter: "{{ python3_executable_path }}"
 
   tasks:
     - name: Import common tests

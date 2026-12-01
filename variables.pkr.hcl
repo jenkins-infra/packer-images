@@ -65,3 +65,8 @@ variable "locale" {
   type    = string
   default = "en_US.UTF-8"
 }
+
+variable "python3_executable_path" {
+  type    = string
+  default = "/usr/local/bin/python3.15"
+}
