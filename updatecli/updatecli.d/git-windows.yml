@@ -38,7 +38,9 @@ targets:
           pattern: '(.*).windows\.(\d*)$'
           captureindex: 1
     spec:
-      file: "provisioning/tools-versions.yml"
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: "$.git_windows_version"
     scmid: default
   updateGitPatchVersion:
@@ -49,7 +51,9 @@ targets:
           pattern: '(.*).windows\.(\d*)$'
           captureindex: 2
     spec:
-      file: "provisioning/tools-versions.yml"
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: "$.git_windows_patch_version"
     scmid: default
 

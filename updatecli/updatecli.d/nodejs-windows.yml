@@ -46,18 +46,10 @@ targets:
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
-      key: $.nodejs_windows_version
-    scmid: default
-  updateTestHarness:
-    name: Update Node.js version in the test harness
-    sourceid: lastReleaseVersion
-    kind: yaml
-    spec:
-      engine: "yamlpath"
       files:
-        - tests/goss-windows.yaml
-      key: $.command.nodejs.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: $.nodejs_windows_version
     scmid: default
 
 actions:

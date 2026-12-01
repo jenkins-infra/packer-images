@@ -29,21 +29,14 @@ sources:
 
 targets:
   updateVersion:
-    name: "Update the ASDF version in the tools-versions.yml file"
+    name: "Update the ASDF version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: "$.asdf_version"
-    scmid: default
-  updateASDFVersionInGoss:
-    name: Update the ASDF version in the goss test
-    kind: yaml
-    spec:
-      file: "tests/goss-linux.yaml"
-      key: $.command.asdf.stdout[0]
-    transformers:
-      - addprefix: "v"
     scmid: default
 
 actions:

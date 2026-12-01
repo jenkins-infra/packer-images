@@ -31,20 +31,14 @@ conditions:
 
 targets:
   updateVersion:
-    name: Update the Docker CE version in the tools-versions.yml file
+    name: Update the Docker CE version in provisioning's tools-versions.yml and tests' expected-versions.yml files
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
-      key: $.docker_version
-    scmid: default
-  updateVersionInGoss:
-    name: Update the Docker CE version in the Linux goss test harness
-    kind: yaml
-    spec:
       files:
-        - tests/goss-common.yaml
-      key: $.command.docker-ce.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: $.docker_version
     scmid: default
 
 actions:

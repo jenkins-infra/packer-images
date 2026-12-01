@@ -29,18 +29,13 @@ sources:
 
 targets:
   updateVersion:
-    name: "Update the playwright version in the tools-versions.yml file"
+    name: "Update the playwright version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: $.playwright_version
-    scmid: default
-  updateVersionInGoss:
-    name: "Update the playwright version in the goss test"
-    kind: yaml
-    spec:
-      file: tests/goss-common.yaml
-      key: $.command.playwright.stdout[0]
     scmid: default
 
 actions:

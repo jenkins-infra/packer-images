@@ -22,22 +22,14 @@ sources:
 
 targets:
   updateVersion:
-    name: Update Ansible Core version in the tools-versions.yml file
+    name: Update Ansible Core version in provisioning's tools-versions.yml and tests' expected-versions.yml files
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.ansible_core_version"
-    scmid: default
-  updatePackerVersionInGoss:
-    name: Update Ansible Core version in goss tests
-    kind: yaml
-    transformers:
-      - addprefix: 'core '
-    spec:
       files:
-        - tests/goss-linux.yaml
-      key: $.command.ansible.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.ansible_core_version"
     scmid: default
 
 actions:
