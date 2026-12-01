@@ -84,26 +84,6 @@ targets:
       file: tests/ansible/expected-versions.yml
       key: "$.python3_version"
     scmid: default
-  updateCurrentLineInAnsibleTests:
-    name: Bump `python3` executable path in Ansible Linux tests to `{{ source "currentLine" }}`
-    sourceid: currentLine
-    kind: yaml
-    transformers:
-      - addprefix: '/usr/local/bin/python'
-    spec:
-      file: tests/ansible/expected-versions.yml
-      key: "$.python3_executable_path"
-    scmid: default
-  updatePythonExecutablePathInPacker:
-    name: Bump `python3` executable path in Packer variables to `{{ source "currentLine" }}`
-    sourceid: currentLine
-    kind: hcl
-    transformers:
-      - addprefix: '/usr/local/bin/python'
-    spec:
-      file: variables.pkr.hcl
-      path: "variable.python3_executable_path.default"
-    scmid: default
 
 actions:
   patchBumps:
