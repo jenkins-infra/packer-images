@@ -149,23 +149,10 @@ build {
   }
 
   provisioner "ansible" {
-    only                = ["azure-arm.windows"]
     playbook_file       = "tests/ansible/playbook-windows.yml"
     skip_version_check  = false
     user                = local.windows_winrm_user[var.image_type]
     use_proxy           = false
-    extra_arguments = [
-      "-e", "ansible_winrm_server_cert_validation=ignore",
-      "-e", "ansible_winrm_transport=ntlm",
-      "-e", "ansible_shell_type=cmd",
-    ]
-  }
-
-  provisioner "ansible" {
-    only            = ["amazon-ebs.windows"]
-    playbook_file   = "tests/ansible/playbook-windows.yml"
-    user            = "Administrator"
-    use_proxy       = false
     extra_arguments = [
       "-e", "ansible_winrm_server_cert_validation=ignore",
       "-e", "ansible_winrm_transport=ntlm",
