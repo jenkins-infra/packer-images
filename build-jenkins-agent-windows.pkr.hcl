@@ -138,8 +138,8 @@ build {
   provisioner "shell-local" {
     inline_shebang = "/bin/bash -e"
     inline = [
-      "pip install --no-cache-dir \"pywinrm==${var.pywinrm_version}\"",
-      "ansible-galaxy collection install -r tests/ansible/requirements.yml",
+      "\"$VENV/bin/python\" -m pip install --no-cache-dir \"pywinrm==${var.pywinrm_version}\"",
+      "\"$VENV/bin/ansible-galaxy\" collection install -r tests/ansible/requirements.yml",
     ]
   }
 
