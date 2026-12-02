@@ -65,9 +65,3 @@ variable "locale" {
   type    = string
   default = "en_US.UTF-8"
 }
-
-# TODO: track with updatecli
-variable "pywinrm_version" {
-  type    = string
-  default = "0.5.0"
-}
