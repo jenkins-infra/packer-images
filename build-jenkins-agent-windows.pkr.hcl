@@ -155,10 +155,9 @@ build {
     user                = local.windows_winrm_user[var.image_type]
     use_proxy           = false
     extra_arguments = [
-      "-e",
-      "ansible_winrm_server_cert_validation=ignore",
-      "-e",
-      "ansible_winrm_transport=ntlm",
+      "-e", "ansible_winrm_server_cert_validation=ignore",
+      "-e", "ansible_winrm_transport=ntlm",
+      "-e", "ansible_shell_type=cmd",
     ]
   }
 
@@ -168,10 +167,9 @@ build {
     user            = "Administrator"
     use_proxy       = false
     extra_arguments = [
-      "-e",
-      "ansible_winrm_server_cert_validation=ignore",
-      "-e",
-      "ansible_winrm_transport=ntlm",
+      "-e", "ansible_winrm_server_cert_validation=ignore",
+      "-e", "ansible_winrm_transport=ntlm",
+      "-e", "ansible_shell_type=cmd",
     ]
   }
 
