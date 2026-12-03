@@ -138,8 +138,8 @@ build {
   provisioner "shell-local" {
     inline_shebang = "/bin/bash -e"
     inline = [
-      "\"$VENV/bin/python\" -m pip install -r tests/requirements.txt",
-      "\"$VENV/bin/ansible-galaxy\" collection install -r tests/ansible/requirements.yml",
+      "/usr/local/ansible-venv/bin/python3.15 -m pip install -r tests/requirements.txt",
+      "/usr/local/ansible-venv/bin/ansible-galaxy collection install -r tests/requirements.yml",
     ]
   }
 
