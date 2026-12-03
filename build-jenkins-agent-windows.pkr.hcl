@@ -135,20 +135,24 @@ build {
     ]
   }
 
-  provisioner "shell-local" {
-    inline_shebang = "/bin/bash -e"
-    inline = [
-      "/usr/local/ansible-venv/bin/python3.15 -m pip install -r tests/requirements.txt",
-      "/usr/local/ansible-venv/bin/ansible-galaxy collection install -r tests/requirements.yml",
-    ]
-  }
-
   provisioner "powershell" {
     only   = ["azure-arm.windows"]
     script = "./provisioning/ConfigureRemotingForAnsible.ps1"
   }
 
+  provisioner "shell-local" {
+    inline_shebang = "/bin/bash -e"
+    inline = [
+      "mkdir -p '${local.ansible_python_deps}'",
+      "/usr/local/ansible-venv/bin/python -m pip install --target='${local.ansible_python_deps}' -r tests/requirements.txt",
+      "/usr/local/ansible-venv/bin/ansible-galaxy collection install -r tests/requirements.yml",
+    ]
+  }
+
   provisioner "ansible" {
+    ansible_env_vars = [
+      "PYTHONPATH=${local.ansible_python_deps}",
+    ]
     playbook_file       = "tests/ansible/playbook-windows.yml"
     skip_version_check  = false
     user                = local.windows_winrm_user[var.image_type]

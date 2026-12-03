@@ -83,4 +83,6 @@ locals {
       ]
     ])
   )
+
+  ansible_python_deps = "${path.root}/.packer-python-deps"
 }
