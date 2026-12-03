@@ -206,7 +206,7 @@ function install_python() {
   cd python-src
   ./configure
   make
-  # "altinstall" instead of "install" to avoid simlink of /usr/local/bin/python3.14 to /usr/local/bin/
+  # "altinstall" instead of "install" to avoid simlink of /usr/local/bin/python3.nn to /usr/local/bin/
   make altinstall
   cd ..
   # cleanup

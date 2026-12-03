@@ -1,0 +1,16 @@
+---
+- name: Linux tests
+  hosts: localhost
+  gather_facts: true
+  vars_files:
+    - expected-versions.yml
+  vars:
+    python3_executable_path: "/usr/local/bin/python{{ python3_version.split('.')[:2] | join('.') }}"
+    ansible_python_interpreter: "{{ python3_executable_path }}"
+
+  tasks:
+    - name: Import common tests
+      ansible.builtin.import_tasks: tasks/tests_common.yml
+
+    - name: Import Linux tests
+      ansible.builtin.import_tasks: tasks/tests_linux.yml

@@ -20,6 +20,11 @@ build {
     os_type       = "Linux"
   }
 
+  # For testing Ansible against an existing docker image
+  source "docker.test" {
+    name = "local"
+  }
+
   provisioner "shell" {
     only             = ["docker.ubuntu"]
     environment_vars = local.provisioning_env_vars
@@ -27,22 +32,26 @@ build {
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./provisioning/add_auth_key_to_user.sh"
     destination = "/tmp/add_auth_key_to_user.sh"
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./provisioning/get-fileshare-signed-url.sh"
     destination = "/tmp/get-fileshare-signed-url.sh"
   }
 
   provisioner "file" {
+    except      = ["docker.local"]
     source      = "./gpg-keys"
     destination = "/tmp/gpg-keys"
   }
 
   provisioner "ansible" {
-    playbook_file = "./provisioning/ansible/provision.yml"
+    except          = ["docker.local"]
+    playbook_file   = "./provisioning/ansible/provision.yml"
     extra_arguments = [
       # The `@` prefix makes Ansible read the variables from a file instead of the
       # command line, so the whole tools-versions.yml is loaded as playbook variables.
@@ -56,35 +65,28 @@ build {
   }
 
   provisioner "shell" {
+    except           = ["docker.local"]
     environment_vars = local.provisioning_env_vars
     execute_command  = "chmod +x {{ .Path }}; {{ .Vars }} sudo -E bash '{{ .Path }}'"
     script           = "./provisioning/ubuntu-provision.sh"
   }
 
   provisioner "file" {
-    source      = "./tests/goss-linux.yaml"
-    destination = "/tmp/goss-linux.yaml"
-  }
-
-  provisioner "file" {
-    source      = "./tests/goss-common.yaml"
-    destination = "/tmp/goss-common.yaml"
+    source      = "tests/ansible"
+    destination = "/tmp/ansible-tests"
   }
 
   provisioner "breakpoint" {
-    note    = "Enable this breakpoint to pause before trying to run goss tests"
+    note    = "Enable this breakpoint to pause before trying to run tests"
     disable = true
   }
 
   provisioner "shell" {
-    execute_command  = "{{ .Vars }} sudo -E su - jenkins -c \"bash -eu '{{ .Path }}'\""
-    environment_vars = local.provisioning_env_vars
+    execute_command = "{{ .Vars }} sudo -E su - jenkins -c \"bash -eu '{{ .Path }}'\""
+
     inline = [
-      "source /home/jenkins/.asdf/asdf.sh", # Required as this is a non-interactive and non-login `bash`
-      "source /etc/environment",            # Required as this is a non-interactive and non-login `bash`
-      "goss --version",
-      "goss --gossfile /tmp/goss-linux.yaml --loglevel DEBUG validate",
-      "goss --gossfile /tmp/goss-common.yaml --loglevel DEBUG validate",
+      "cd /tmp/ansible-tests",
+      "/usr/local/ansible-venv/bin/ansible-playbook playbook-linux.yml --inventory 'localhost,' --connection local"
     ]
   }
 

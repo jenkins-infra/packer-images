@@ -41,17 +41,10 @@ targets:
     sourceid: lastReleaseVersion
     kind: yaml
     spec:
-      file: provisioning/tools-versions.yml
-      key: $.nodejs_linux_version
-    scmid: default
-  updateLinuxGossTest:
-    name: Update Node.js version in the test harness
-    sourceid: lastReleaseVersion
-    kind: yaml
-    spec:
       files:
-        - tests/goss-linux.yaml
-      key: $.command.nodejs.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: $.nodejs_linux_version
     scmid: default
 
 actions:

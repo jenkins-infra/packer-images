@@ -38,23 +38,14 @@ conditions:
 
 targets:
   updateVersion:
-    name: "Update the jq version in the tools-versions.yml file"
+    name: "Update the jq version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     sourceid: lastReleaseVersion
     kind: yaml
-    spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.jq_version"
-    scmid: default
-  updateJQVersionInGoss:
-    name: Update the `jq` version in the goss test
-    sourceid: lastReleaseVersion
-    kind: yaml
-    transformers:
-      - addprefix: "jq-"
     spec:
       files:
-        - tests/goss-common.yaml
-      key: $.command.jq.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.jq_version"
     scmid: default
 
 actions:

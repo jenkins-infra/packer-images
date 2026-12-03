@@ -35,17 +35,10 @@ targets:
     name: Update the `Maven` version in the Packer default values
     kind: yaml
     spec:
-      file: "provisioning/tools-versions.yml"
-      key: "$.maven_version"
-    scmid: default
-  updateMavenVersionInGoss:
-    name: Update the `Maven` version in the goss test
-    kind: yaml
-    spec:
       files:
-        - tests/goss-linux.yaml
-        - tests/goss-windows.yaml
-      key: $.command.maven.stdout[0]
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
+      key: "$.maven_version"
     scmid: default
 
 actions:
