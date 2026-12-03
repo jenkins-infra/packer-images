@@ -28,10 +28,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 ## Setting up the default Jenkins user
 username=jenkins
-userid=1001
 userhome=/home/jenkins
 groupname=jenkins
-groupid=1001
 install_dir=/usr/local/bin
 asdf_install_dir="${userhome}/.asdf"
 launchable_venv_dir="/usr/local/launchable"
@@ -40,7 +38,7 @@ ansible_venv_dir="/usr/local/ansible-venv"
 ## This function checks a list of commands are working, and exits with code 1 if not
 function check_commands() {
   ## Check for presence of requirements or fail fast
-  for cli in apt-get apt-cache awk grep groupadd head tar uname useradd
+  for cli in apt-get apt-cache awk grep head tar uname
   do
     if ! command -v $cli >/dev/null 2>&1
     then
