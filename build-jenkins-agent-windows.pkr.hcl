@@ -135,15 +135,6 @@ build {
     ]
   }
 
-  provisioner "shell-local" {
-    inline_shebang = "/bin/bash -e"
-    inline = [
-      "mkdir -p '${local.ansible_python_deps}'",
-      "/usr/local/ansible-venv/bin/python -m pip install --target='${local.ansible_python_deps}' -r tests/requirements.txt",
-      "/usr/local/ansible-venv/bin/ansible-galaxy collection install -r tests/requirements.yml",
-    ]
-  }
-
   provisioner "ansible" {
     ansible_env_vars = [
       "PYTHONPATH=${local.ansible_python_deps}",
