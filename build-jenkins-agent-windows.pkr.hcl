@@ -135,10 +135,10 @@ build {
     ]
   }
 
-  provisioner "powershell" {
-    only   = ["azure-arm.windows"]
-    script = "./provisioning/ConfigureRemotingForAnsible.ps1"
-  }
+  # provisioner "powershell" {
+  #   only   = ["azure-arm.windows"]
+  #   script = "./provisioning/ConfigureRemotingForAnsible.ps1"
+  # }
 
   provisioner "shell-local" {
     inline_shebang = "/bin/bash -e"
