@@ -245,8 +245,6 @@
   register: java_check
   changed_when: false
   failed_when: java_check.rc == 0
-  fail_msg: "Java should not be in default PATH"
-  success_msg: "Java correctly not in default PATH"
 
 - name: Check Maven home environment variable
   ansible.windows.win_command: pwsh -command "echo $env:MAVEN_HOME"
