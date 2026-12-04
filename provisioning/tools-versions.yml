@@ -1,7 +1,7 @@
 ansible_core_version: 2.22.1
 # TODO: track with updatecli
 ansible_windows_version: 3.9.2
-asdf_version: 0.15.0
+asdf_version: 0.20.2
 awscli_version: 2.43.2
 azcopy_version: 10.34.2
 azurecli_version: 2.94.0
