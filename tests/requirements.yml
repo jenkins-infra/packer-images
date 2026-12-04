@@ -1,5 +1,0 @@
----
-collections:
-  # TODO: track with updatecli
-  - name: ansible.windows
-    version: "3.9.2"
