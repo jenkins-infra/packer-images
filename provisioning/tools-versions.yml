@@ -40,7 +40,7 @@ ruby_version: 3.4.8
 sops_version: 3.13.3
 terraform_version: 1.17.3
 typos_version: 1.53.0
-updatecli_version: 0.125.0
+updatecli_version: 0.126.0
 vs_buildtools_version_legacy: 16
 vs_buildtools_version: stable
 windows_pwsh_version: 7.6.4
