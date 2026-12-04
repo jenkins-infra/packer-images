@@ -1,19 +1,275 @@
+# yamllint disable rule:line-length
 ---
-- name: Check JDK 11
-  ansible.windows.win_command: 'C:\tools\jdk-11\bin\java.exe --version'
-  register: jdk11_result
+- name: Check awscli version
+  ansible.windows.win_command: aws --version
+  register: awscli_version_output
+  changed_when: false
+  failed_when: awscli_version not in awscli_version_output.stdout
+
+- name: Check azurecli version
+  ansible.windows.win_command: az --version
+  register: azurecli_version_output
+  changed_when: false
+  failed_when: azurecli_version not in azurecli_version_output.stdout
+
+- name: Check azcopy version
+  ansible.windows.win_command: azcopy --version
+  register: azcopy_version_output
+  changed_when: false
+  failed_when: azcopy_version not in azcopy_version_output.stdout
+
+- name: Check chocolatey
+  ansible.windows.win_command: choco
+  register: chocolatey_version_output
+  changed_when: false
+  failed_when: chocolatey_version_output.rc != 1
+
+- name: Check compose version
+  ansible.windows.win_command: docker-compose -v
+  register: compose_version_output
+  changed_when: false
+  failed_when: compose_version not in compose_version_output.stdout
+
+- name: Check cst version
+  ansible.windows.win_command: container-structure-test version
+  register: cst_version_output
+  changed_when: false
+  failed_when: cst_version not in cst_version_output.stdout
+
+- name: Check docker version
+  ansible.windows.win_command: docker -v
+  register: docker_version_output
+  changed_when: false
+  failed_when: docker_version not in docker_version_output.stdout
+
+- name: Check docker_buildx version
+  ansible.windows.win_command: docker buildx version
+  register: docker_buildx_version_output
+  changed_when: false
+  failed_when: docker_buildx_version not in docker_buildx_version_output.stdout
+
+- name: Check dotnet Framework 3.5
+  ansible.windows.win_command: >
+    pwsh -command "Test-Path -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5'"
+  register: dotnet35_output
   changed_when: false
   failed_when: >
-    jdk11_result.rc != 0 or
-    jdk11_version not in jdk11_result.stdout
+    dotnet35_output.rc != 0 or
+    dotnet35_output.stdout | trim != 'True'
+
+- name: Check gh version
+  ansible.windows.win_command: gh --version
+  register: gh_version_output
+  changed_when: false
+  failed_when: gh_version not in gh_version_output.stdout
+
+- name: Check hadolint version
+  ansible.windows.win_command: hadolint --version
+  register: hadolint_version_output
+  changed_when: false
+  failed_when: hadolint_version not in hadolint_version_output.stdout
+
+- name: Check JDK 8 version
+  ansible.windows.win_command: C:\tools\jdk-8/bin/java -version
+  register: jdk8_version_output
+  changed_when: false
+  failed_when: jdk8_version not in jdk8_version_output.stderr
+
+- name: Check JDK 11 version
+  ansible.windows.win_command: C:\tools\jdk-11\java.exe --version
+  register: jdk11_version_output
+  changed_when: false
+  failed_when: jdk11_version not in jdk11_version_output.stdout
+
+- name: Check JDK 17 version
+  ansible.windows.win_command: C:\tools\jdk-17\java.exe --version
+  register: jdk17_version_output
+  changed_when: false
+  failed_when: jdk17_version not in jdk17_version_output.stdout
+
+- name: Check JDK 21 version
+  ansible.windows.win_command: C:\tools\jdk-21\java.exe --version
+  register: jdk21_version_output
+  changed_when: false
+  failed_when: jdk21_version not in jdk21_version_output.stdout
+
+- name: Check JDK 25 version
+  ansible.windows.win_command: C:\tools\jdk-25\java.exe --version
+  register: jdk25_version_output
+  changed_when: false
+  failed_when: jdk25_version not in jdk25_version_output.stdout
+
+- name: Check jq version
+  ansible.windows.win_command: jq --version
+  register: jq_version_output
+  changed_when: false
+  failed_when: jq_version not in jq_version_output.stdout
+
+- name: Check jxreleaseversion version
+  ansible.windows.win_command: jx-release-version -version
+  register: jxreleaseversion_version_output
+  changed_when: false
+  failed_when: jxreleaseversion_version not in jxreleaseversion_version_output.stdout
+
+- name: Check kubectl version
+  ansible.windows.win_command: kubectl version --client
+  register: kubectl_version_output
+  changed_when: false
+  failed_when: kubectl_version not in kubectl_version_output.stdout
+
+- name: Check launchable version
+  ansible.windows.win_command: launchable --version
+  register: launchable_version_output
+  changed_when: false
+  failed_when: launchable_version not in launchable_version_output.stdout
+
+- name: Check make
+  ansible.windows.win_command: make --version
+  register: make_version_output
+  changed_when: false
+  failed_when: make_version_output.rc != 0
+
+- name: Check Maven with JDK 21 (environment variable)
+  ansible.windows.win_command: mvn -v
+  environment:
+    JAVA_HOME: C:\tools\jdk-21\
+  register: maven_version_output
+  changed_when: false
+  failed_when: maven_version not in maven_version_output.stdout
+
+- name: Check netlifydeploy
+  ansible.windows.win_command: netlify-deploy --help
+  register: netlifydeploy_version_output
+  changed_when: false
+  failed_when: netlifydeploy_version_output.rc != 0
+
+- name: Check nodejs version
+  ansible.windows.win_command: node --version
+  register: nodejs_version_output
+  changed_when: false
+  failed_when: >
+    nodejs_version_output.rc != 0 or
+    nodejs_version not in nodejs_version_output.stdout or
+    'Please install a version by running one of the following' in
+    (nodejs_version_output.stdout + nodejs_version_output.stderr)
+
+- name: Check npm (with negation check)
+  ansible.windows.win_command: npm --version
+  register: npm_version_output
+  changed_when: false
+  failed_when: >
+    npm_version_output.rc != 0 or
+    'No preset version installed for command npm' in npm_version_output.stdout or
+    'No preset version installed for command npm' in npm_version_output.stderr
+
+- name: Check nuget version
+  ansible.windows.win_command: nuget help
+  register: nuget_version_output
+  changed_when: false
+  failed_when: nuget_version not in nuget_version_output.stdout
+
+- name: Check packer version
+  ansible.windows.win_command: packer -v
+  register: packer_version_output
+  changed_when: false
+  failed_when: packer_version not in packer_version_output.stdout
+
+- name: Check Playwright version
+  ansible.windows.win_command: playwright --version
+  register: playwright_version_output
+  changed_when: false
+  failed_when: playwright_version not in playwright_version_output.stdout
+
+- name: Check Playwright installed browsers
+  ansible.windows.win_command: playwright install --list
+  register: playwright_browsers
+  changed_when: false
+  failed_when: >
+    playwright_browsers.rc != 0 or
+    'chromium_headless_shell' not in playwright_browsers.stdout or
+    'ffmpeg' not in playwright_browsers.stdout
+
+- name: Check powershell (PowerShell 5)
+  ansible.windows.win_command: powershell -command "(Get-Host).Version"
+  register: powershell_version_output
+  changed_when: false
+  failed_when: powershell_version_output.rc != 0
+
+- name: Check pwsh (PowerShell 7) version
+  ansible.windows.win_command: pwsh -command "(Get-Host).Version"
+  register: pwsh_version_output
+  changed_when: false
+  failed_when: pwsh_version not in pwsh_version_output.stdout
+
+- name: Check python version
+  ansible.windows.win_command: python --version
+  register: python_version_output
+  changed_when: false
+  failed_when: python_version not in python_version_output.stdout
+
+- name: Check ruby version
+  ansible.windows.win_command: ruby -v
+  register: ruby_version_output
+  changed_when: false
+  failed_when: ruby_version not in ruby_version_output.stdout
+
+- name: Check terraform version
+  ansible.windows.win_command: terraform -v
+  register: terraform_version_output
+  changed_when: false
+  failed_when: terraform_version not in terraform_version_output.stdout
+
+- name: Check updatecli version
+  ansible.windows.win_command: updatecli version
+  register: updatecli_version_output
+  changed_when: false
+  failed_when: updatecli_version not in updatecli_version_output.stdout
+
+- name: Check yq version
+  ansible.windows.win_command: yq --version
+  register: yq_version_output
+  changed_when: false
+  failed_when: yq_version not in yq_version_output.stdout
+
+# Other checks
+- name: Check tar has zstd support
+  ansible.windows.win_command: tar --version
+  register: tar_version_output
+  changed_when: false
+  failed_when: >
+    tar_version_output.rc != 0 or
+    '/libzstd/' not in tar_version_output.stdout
+
+- name: Verify no default Java in PATH (should fail)
+  ansible.windows.win_command: java --version
+  register: java_check
+  changed_when: false
+  failed_when: java_check.rc == 0
+  fail_msg: "Java should not be in default PATH"
+  success_msg: "Java correctly not in default PATH"
+
+- name: Check Maven home environment variable
+  ansible.windows.win_command: pwsh -command "echo $env:MAVEN_HOME"
+  register: maven_home_output
+  changed_when: false
+  failed_when: >
+    maven_home_output.rc != 0 or
+    'C:\tools\apache-maven-' not in maven_home_output.stdout
 
 - name: Check Datadog agent installation
   ansible.windows.win_stat:
     path: 'C:\Program Files\Datadog\Datadog agent\bin'
-  register: datadog_agent
+  register: datadog_agent_bin
+
+- name: Check Datadog agent configuration
+  ansible.windows.win_stat:
+    path: C:\ProgramData\Datadog\datadog.yaml
+  register: datadog_agent_config
 
 - name: Assert Datadog agent installation
   ansible.builtin.assert:
     that:
-      - datadog_agent.stat.exists
-      - datadog_agent.stat.isdir
+      - datadog_agent_bin.stat.exists
+      - datadog_agent_bin.stat.isdir
+      - datadog_agent_config.stat.exists
+      - datadog_agent_config.stat.isreg
