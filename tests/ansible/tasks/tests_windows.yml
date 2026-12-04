@@ -9,6 +9,10 @@
   ansible.builtin.set_fact:
     windows_path_value: "{{ windows_path.stdout | trim }}"
 
+- name: Display Windows PATH
+  ansible.builtin.debug:
+    var: windows_path_value
+
 - name: Check awscli version
   ansible.windows.win_command: aws --version
   register: awscli_version_output
