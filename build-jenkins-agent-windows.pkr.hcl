@@ -124,7 +124,7 @@ build {
   }
 
   provisioner "breakpoint" {
-    note    = "Enable this breakpoint to pause before trying to run goss tests"
+    note    = "Enable this breakpoint to pause before trying to run tests"
     disable = true
   }
 
