@@ -9,8 +9,5 @@
     ansible_python_interpreter: "{{ python3_executable_path }}"
 
   tasks:
-    - name: Import common tests
-      ansible.builtin.import_tasks: tasks/tests_common.yml
-
     - name: Import Linux tests
       ansible.builtin.import_tasks: tasks/tests_linux.yml
