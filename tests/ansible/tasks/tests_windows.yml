@@ -19,7 +19,7 @@
   changed_when: false
   failed_when: awscli_version not in awscli_version_output.stdout
 
-- name: Inspect Azure CLI installation
+- name: Inspect azurecli installation
   ansible.windows.win_shell: |
     Write-Output "PATH=$env:Path"
     Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\wbin' -ErrorAction SilentlyContinue
