@@ -346,7 +346,7 @@ function install_ansible() {
   . "${ansible_venv_dir}"/bin/activate
   pip --require-virtualenv --no-cache-dir install ansible-core=="${ANSIBLE_CORE_VERSION}"
   pip --require-virtualenv --no-cache-dir install pywinrm=="${PYWINRM_VERSION}"
-  ansible-galaxy collection install ansible.windows:"${ANSIBLE_WINDOWS_VERSION}"
+  ansible-galaxy collection install --collections-path /usr/share/ansible/collections ansible.windows:"${ANSIBLE_WINDOWS_VERSION}"
   deactivate
 }
 
