@@ -32,7 +32,7 @@
     var: azurecli_inspection.stdout
 
 - name: Check azurecli version
-  ansible.windows.win_command: az --version
+  ansible.windows.win_shell: az --version
   environment:
     PATH: "C:\\Program Files (x86)\\Microsoft SDKs\\Azure\\CLI2\\wbin\\;{{ windows_path_value }}"
   register: azurecli_version_output
@@ -165,7 +165,7 @@
   failed_when: make_version_output.rc != 0
 
 - name: Check Maven with JDK 21 (environment variable)
-  ansible.windows.win_command: mvn -v
+  ansible.windows.win_shell: mvn -v
   environment:
     JAVA_HOME: C:\tools\jdk-21\
     PATH: "C:\\tools\\apache-maven-{{ maven_version }}\\bin;{{ windows_path_value }}"
@@ -192,7 +192,7 @@
     (nodejs_version_output.stdout + nodejs_version_output.stderr)
 
 - name: Check npm (with negation check)
-  ansible.windows.win_command: npm --version
+  ansible.windows.win_shell: npm --version
   environment:
     PATH: "C:\\Program Files\\nodejs;{{ windows_path_value }}"
   register: npm_version_output
@@ -214,14 +214,14 @@
   changed_when: false
   failed_when: packer_version not in packer_version_output.stdout
 
-- name: Check Playwright version
-  ansible.windows.win_command: playwright --version
+- name: Check playwright version
+  ansible.windows.win_shell: playwright --version
   register: playwright_version_output
   changed_when: false
   failed_when: playwright_version not in playwright_version_output.stdout
 
-- name: Check Playwright installed browsers
-  ansible.windows.win_command: playwright install --list
+- name: Check playwright installed browsers
+  ansible.windows.win_shell: playwright install --list
   register: playwright_browsers
   changed_when: false
   failed_when: >
