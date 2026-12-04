@@ -28,10 +28,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 ## Setting up the default Jenkins user
 username=jenkins
-userid=1001
 userhome=/home/jenkins
 groupname=jenkins
-groupid=1001
 install_dir=/usr/local/bin
 asdf_install_dir="${userhome}/.asdf"
 launchable_venv_dir="/usr/local/launchable"
@@ -40,7 +38,7 @@ ansible_venv_dir="/usr/local/ansible-venv"
 ## This function checks a list of commands are working, and exits with code 1 if not
 function check_commands() {
   ## Check for presence of requirements or fail fast
-  for cli in apt-get apt-cache awk grep groupadd head tar uname useradd
+  for cli in apt-get apt-cache awk grep head tar uname
   do
     if ! command -v $cli >/dev/null 2>&1
     then
@@ -97,30 +95,6 @@ function clean_apt() {
 function install_ssh_requirements() {
   apt-get update --quiet
   apt-get install --yes --no-install-recommends openssh-client
-}
-
-## Ensure that there is a user named "jenkins" created and configured
-function setuser() {
-  groupadd --gid="${groupid}" "${groupname}"
-
-  # jenkins should not be able to run sudo commands
-  useradd --create-home \
-    --home-dir "${userhome}" \
-    --uid "${userid}" \
-    --gid "${groupid}" \
-    --shell /bin/bash \
-    "${username}"
-
-  # Add authorized keys to jenkins user
-  mkdir -p "${userhome}/.ssh"
-  curl --fail --silent --location --show-error "${OPENSSH_AUTHORIZED_KEYS_URL}" --output "${userhome}/.ssh/authorized_keys"
-  chmod 0700 "${userhome}/.ssh"
-  chmod 0600 "${userhome}/.ssh/authorized_keys"
-  chown -R "${username}:${groupname}" "${userhome}/.ssh"
-
-  # Create agent folder
-  mkdir -p "${userhome}/agent"
-  chown -R "${username}:${groupname}" "${userhome}/agent"
 }
 
 ## Install asdf on the default user's home
@@ -364,7 +338,6 @@ function main() {
   copy_custom_scripts
   set_locale # Define the locale
   clean_apt
-  setuser # Define user Jenkins before all (to allow installing stuff in its home dir)
   install_ssh_requirements # Ensure that OpenSSH CLI and SSH agent are installed
   install_asdf # Before all the others but after the jenkins home is created
   install_docker # needed by the pipeline
