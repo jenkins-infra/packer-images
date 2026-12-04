@@ -1,7 +1,8 @@
 # yamllint disable rule:line-length
 ---
 - name: Read current Windows PATH
-  ansible.windows.win_command: pwsh -NoProfile -Command '$env:Path'
+  ansible.windows.win_shell: |
+    Write-Output $env:Path
   register: windows_path
   changed_when: false
 
@@ -25,6 +26,10 @@
     Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\wbin' -ErrorAction SilentlyContinue
     Get-Command az -ErrorAction SilentlyContinue
   changed_when: false
+
+- name: Display azurecli inspection
+  ansible.builtin.debug:
+    var: azurecli_inspection.stdout
 
 - name: Check azurecli version
   ansible.windows.win_command: az --version
@@ -106,25 +111,25 @@
   failed_when: jdk8_version not in jdk8_version_output.stderr
 
 - name: Check JDK 11 version
-  ansible.windows.win_command: C:\tools\jdk-11\java.exe --version
+  ansible.windows.win_command: C:\tools\jdk-11\bin\java.exe --version
   register: jdk11_version_output
   changed_when: false
   failed_when: jdk11_version not in jdk11_version_output.stdout
 
 - name: Check JDK 17 version
-  ansible.windows.win_command: C:\tools\jdk-17\java.exe --version
+  ansible.windows.win_command: C:\tools\jdk-17\bin\java.exe --version
   register: jdk17_version_output
   changed_when: false
   failed_when: jdk17_version not in jdk17_version_output.stdout
 
 - name: Check JDK 21 version
-  ansible.windows.win_command: C:\tools\jdk-21\java.exe --version
+  ansible.windows.win_command: C:\tools\jdk-21\bin\java.exe --version
   register: jdk21_version_output
   changed_when: false
   failed_when: jdk21_version not in jdk21_version_output.stdout
 
 - name: Check JDK 25 version
-  ansible.windows.win_command: C:\tools\jdk-25\java.exe --version
+  ansible.windows.win_command: C:\tools\jdk-25\bin\java.exe --version
   register: jdk25_version_output
   changed_when: false
   failed_when: jdk25_version not in jdk25_version_output.stdout
@@ -182,7 +187,7 @@
   changed_when: false
   failed_when: >
     nodejs_version_output.rc != 0 or
-    nodejs_version not in nodejs_version_output.stdout or
+    nodejs_windows_version not in nodejs_version_output.stdout or
     'Please install a version by running one of the following' in
     (nodejs_version_output.stdout + nodejs_version_output.stderr)
 
@@ -231,12 +236,15 @@
   failed_when: powershell_version_output.rc != 0
 
 - name: Check pwsh (PowerShell 7) version
-  ansible.windows.win_command: pwsh -command "(Get-Host).Version"
+  ansible.windows.win_shell: |
+    $PSVersionTable.PSVersion.ToString()
   environment:
     PATH: "C:\\Program Files\\PowerShell\\7;{{ windows_path_value }}"
   register: pwsh_version_output
   changed_when: false
-  failed_when: pwsh_version not in pwsh_version_output.stdout
+  failed_when: >
+    pwsh_version_output.rc != 0 or
+    windows_pwsh_version not in pwsh_version_output.stdout
 
 - name: Check python version
   ansible.windows.win_command: python --version
@@ -244,7 +252,7 @@
     PATH: "C:\\python.{{ python3_version }}\\tools;C:\\python.{{ python3_version }}\\tools\\Scripts;{{ windows_path_value }}"
   register: python_version_output
   changed_when: false
-  failed_when: python_version not in python_version_output.stdout
+  failed_when: python3_version not in python_version_output.stdout
 
 - name: Check ruby version
   ansible.windows.win_command: ruby -v
@@ -277,7 +285,7 @@
   changed_when: false
   failed_when: >
     tar_version_output.rc != 0 or
-    '/libzstd/' not in tar_version_output.stdout
+    'libzstd/' not in tar_version_output.stdout
 
 - name: Verify no default Java in PATH (should fail)
   ansible.windows.win_command: java --version
