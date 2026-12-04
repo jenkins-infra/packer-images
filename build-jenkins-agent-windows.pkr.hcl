@@ -136,9 +136,6 @@ build {
   }
 
   provisioner "ansible" {
-    ansible_env_vars = [
-      "PYTHONPATH=${local.ansible_python_deps}",
-    ]
     playbook_file       = "tests/ansible/playbook-windows.yml"
     skip_version_check  = false
     user                = local.windows_winrm_user[var.image_type]
