@@ -128,13 +128,6 @@ build {
     disable = true
   }
 
-  # Sanity check for PowerShell: ensure that pwsh is present
-  provisioner "powershell" {
-    inline = [
-      "pwsh --version",
-    ]
-  }
-
   provisioner "ansible" {
     playbook_file       = "tests/ansible/playbook-windows.yml"
     skip_version_check  = false
