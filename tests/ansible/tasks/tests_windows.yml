@@ -34,7 +34,7 @@
 - name: Check azurecli version
   ansible.windows.win_shell: az --version
   environment:
-    PATH: "C:\\Program Files (x86)\\Microsoft SDKs\\Azure\\CLI2\\wbin\\;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: azurecli_version_output
   changed_when: false
   failed_when: azurecli_version not in azurecli_version_output.stdout
@@ -93,7 +93,7 @@
 - name: Check git version
   ansible.windows.win_command: git --version
   environment:
-    PATH: "C:\\tools\\git\\cmd;C:\\tools\\git\\usr\\bin;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: git_windows_version_output
   changed_when: false
   failed_when: git_windows_version not in git_windows_version_output.stdout
@@ -168,7 +168,7 @@
   ansible.windows.win_shell: mvn -v
   environment:
     JAVA_HOME: C:\tools\jdk-21\
-    PATH: "C:\\tools\\apache-maven-{{ maven_version }}\\bin;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: maven_version_output
   changed_when: false
   failed_when: maven_version not in maven_version_output.stdout
@@ -182,7 +182,7 @@
 - name: Check nodejs version
   ansible.windows.win_command: node --version
   environment:
-    PATH: "C:\\Program Files\\nodejs;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: nodejs_version_output
   changed_when: false
   failed_when: >
@@ -194,7 +194,7 @@
 - name: Check npm (with negation check)
   ansible.windows.win_shell: npm --version
   environment:
-    PATH: "C:\\Program Files\\nodejs;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: npm_version_output
   changed_when: false
   failed_when: >
@@ -239,7 +239,7 @@
   ansible.windows.win_shell: |
     $PSVersionTable.PSVersion.ToString()
   environment:
-    PATH: "C:\\Program Files\\PowerShell\\7;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: pwsh_version_output
   changed_when: false
   failed_when: >
@@ -249,7 +249,7 @@
 - name: Check python version
   ansible.windows.win_command: python --version
   environment:
-    PATH: "C:\\python.{{ python3_version }}\\tools;C:\\python.{{ python3_version }}\\tools\\Scripts;{{ windows_path_value }}"
+    PATH: "{{ windows_path_value }}"
   register: python_version_output
   changed_when: false
   failed_when: python3_version not in python_version_output.stdout
