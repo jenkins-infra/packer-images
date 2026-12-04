@@ -8,6 +8,8 @@
 
 - name: Check azurecli version
   ansible.windows.win_command: az --version
+  environment:
+    PATH: "C:\\Program Files (x86)\\Microsoft SDKs\\Azure\\CLI2\\wbin\\;{{ ansible_facts['env']['PATH'] }}"
   register: azurecli_version_output
   changed_when: false
   failed_when: azurecli_version not in azurecli_version_output.stdout
@@ -62,6 +64,14 @@
   register: gh_version_output
   changed_when: false
   failed_when: gh_version not in gh_version_output.stdout
+
+- name: Check git version
+  ansible.windows.win_command: git --version
+  environment:
+    PATH: "C:\\tools\\git\\cmd;C:\\tools\\git\\usr\\bin;{{ ansible_facts['env']['PATH'] }}"
+  register: git_windows_version_output
+  changed_when: false
+  failed_when: git_windows_version not in git_windows_version_output.stdout
 
 - name: Check hadolint version
   ansible.windows.win_command: hadolint --version
@@ -133,6 +143,7 @@
   ansible.windows.win_command: mvn -v
   environment:
     JAVA_HOME: C:\tools\jdk-21\
+    PATH: "C:\\tools\\apache-maven-{{ maven_version }}\\bin;{{ ansible_facts['env']['PATH'] }}"
   register: maven_version_output
   changed_when: false
   failed_when: maven_version not in maven_version_output.stdout
@@ -145,6 +156,8 @@
 
 - name: Check nodejs version
   ansible.windows.win_command: node --version
+  environment:
+    PATH: "C:\\Program Files\\nodejs;{{ ansible_facts['env']['PATH'] }}"
   register: nodejs_version_output
   changed_when: false
   failed_when: >
@@ -155,6 +168,8 @@
 
 - name: Check npm (with negation check)
   ansible.windows.win_command: npm --version
+  environment:
+    PATH: "C:\\Program Files\\nodejs;{{ ansible_facts['env']['PATH'] }}"
   register: npm_version_output
   changed_when: false
   failed_when: >
@@ -197,12 +212,16 @@
 
 - name: Check pwsh (PowerShell 7) version
   ansible.windows.win_command: pwsh -command "(Get-Host).Version"
+  environment:
+    PATH: "C:\\Program Files\\PowerShell\\7;{{ ansible_facts['env']['PATH'] }}"
   register: pwsh_version_output
   changed_when: false
   failed_when: pwsh_version not in pwsh_version_output.stdout
 
 - name: Check python version
   ansible.windows.win_command: python --version
+  environment:
+    PATH: "C:\\python.{{ python3_version }}\\tools;C:\\python.{{ python3_version }}\\tools\\Scripts;{{ ansible_facts['env']['PATH'] }}"
   register: python_version_output
   changed_when: false
   failed_when: python_version not in python_version_output.stdout
