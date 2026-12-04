@@ -135,14 +135,6 @@ build {
     ]
   }
 
-  # To be removed when #1634 is released and deployed
-  provisioner "shell-local" {
-    inline_shebang = "/bin/bash -e"
-    inline = [
-      "/usr/local/ansible-venv/bin/ansible-galaxy collection install ansible.windows",
-    ]
-  }
-
   provisioner "ansible" {
     playbook_file       = "tests/ansible/playbook-windows.yml"
     skip_version_check  = false
