@@ -20,17 +20,6 @@
   changed_when: false
   failed_when: awscli_version not in awscli_version_output.stdout
 
-- name: Inspect azurecli installation
-  ansible.windows.win_shell: |
-    Write-Output "PATH=$env:Path"
-    Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\wbin' -ErrorAction SilentlyContinue
-    Get-Command az -ErrorAction SilentlyContinue
-  changed_when: false
-
-- name: Display azurecli inspection
-  ansible.builtin.debug:
-    var: azurecli_inspection.stdout
-
 - name: Check azurecli version
   ansible.windows.win_shell: az --version
   environment:
@@ -167,7 +156,7 @@
 - name: Check Maven with JDK 21 (environment variable)
   ansible.windows.win_shell: mvn -v
   environment:
-    JAVA_HOME: C:\tools\jdk-21\
+    JAVA_HOME: C:\tools\jdk-21\bin\
     PATH: "{{ windows_path_value }}"
   register: maven_version_output
   changed_when: false
@@ -188,8 +177,7 @@
   failed_when: >
     nodejs_version_output.rc != 0 or
     nodejs_windows_version not in nodejs_version_output.stdout or
-    'Please install a version by running one of the following' in
-    (nodejs_version_output.stdout + nodejs_version_output.stderr)
+    'Please install a version by running one of the following' in (nodejs_version_output.stdout + nodejs_version_output.stderr)
 
 - name: Check npm (with negation check)
   ansible.windows.win_shell: npm --version
@@ -237,7 +225,7 @@
 
 - name: Check pwsh (PowerShell 7) version
   ansible.windows.win_shell: |
-    $PSVersionTable.PSVersion.ToString()
+    pwsh -NoProfile -Command "$PSVersionTable.PSVersion.ToString()"
   environment:
     PATH: "{{ windows_path_value }}"
   register: pwsh_version_output
@@ -294,12 +282,12 @@
   failed_when: java_check.rc == 0
 
 - name: Check Maven home environment variable
-  ansible.windows.win_command: pwsh -command "echo $env:MAVEN_HOME"
+  ansible.windows.win_command: pwsh -NoProfile -Command "$env:MAVEN_HOME"
   register: maven_home_output
   changed_when: false
   failed_when: >
     maven_home_output.rc != 0 or
-    'C:\tools\apache-maven-' not in maven_home_output.stdout
+    (maven_home_output.stdout | trim) != ('C:\tools\apache-maven-' ~ maven_version)
 
 - name: Check Datadog agent installation
   ansible.windows.win_stat:
