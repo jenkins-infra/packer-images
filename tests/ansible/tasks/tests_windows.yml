@@ -218,14 +218,13 @@
     'ffmpeg' not in playwright_browsers.stdout
 
 - name: Check powershell (PowerShell 5)
-  ansible.windows.win_command: powershell -command "(Get-Host).Version"
+  ansible.windows.win_command: powershell -NoProfile -Command "(Get-Host).Version"
   register: powershell_version_output
   changed_when: false
   failed_when: powershell_version_output.rc != 0
 
 - name: Check pwsh (PowerShell 7) version
-  ansible.windows.win_shell: |
-    pwsh -NoProfile -Command "$PSVersionTable.PSVersion.ToString()"
+  ansible.windows.win_command: pwsh -NoProfile -Command "(Get-Host).Version"
   environment:
     PATH: "{{ windows_path_value }}"
   register: pwsh_version_output
