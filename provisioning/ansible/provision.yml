@@ -42,3 +42,9 @@
     - install_qemu
     - install_packer
     - install_nodejs
+    - install_ssh_requirements
+    - install_jdks
+    - install_python
+    - install_ansible
+    - install_awscli
+    - install_launchable

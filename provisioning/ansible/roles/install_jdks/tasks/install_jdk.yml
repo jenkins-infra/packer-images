@@ -1,0 +1,48 @@
+---
+# jdk.key is the major, prefixed, for example "jdk21". The installation directory
+# keeps the bare major so the goss tests find /opt/jdk-21/bin/java.
+- name: Set the JDK {{ jdk.key }} facts
+  ansible.builtin.set_fact:
+    jdk_major: "{{ jdk.key | replace('jdk', '') }}"
+    jdk_archive: "{{ jdks_temp_dir.path }}/{{ jdk.key }}.tar.gz"
+
+# Checked before downloading. Each JDK archive is a few hundred MB and the temporary
+# directory is new on every run, so a `creates` guard inside it would never match and
+# every archive would be fetched again on each play.
+- name: Check whether {{ jdk.key }} is already installed
+  ansible.builtin.stat:
+    path: /opt/jdk-{{ jdk_major }}/bin/java
+  register: jdk_installed
+
+- name: Install {{ jdk.key }}
+  when: not jdk_installed.stat.exists
+  block:
+    - name: Download the {{ jdk.key }} archive and its signature
+      ansible.builtin.get_url:
+        url: "{{ jdk.value.installer_url }}{{ item }}"
+        dest: "{{ jdk_archive }}{{ item }}"
+        mode: "0644"
+      loop:
+        - ""
+        - .sig
+
+    - name: Verify the {{ jdk.key }} signature
+      ansible.builtin.command:
+        cmd: gpg --batch --verify {{ jdk_archive }}.sig {{ jdk_archive }}
+      environment:
+        GNUPGHOME: "{{ jdks_temp_dir.path }}"
+      changed_when: false
+
+    - name: Create the {{ jdk.key }} installation directory
+      ansible.builtin.file:
+        path: /opt/jdk-{{ jdk_major }}
+        state: directory
+        mode: "0755"
+
+    - name: Extract {{ jdk.key }}
+      ansible.builtin.unarchive:
+        src: "{{ jdk_archive }}"
+        dest: /opt/jdk-{{ jdk_major }}
+        extra_opts: [--strip-components=1]
+        creates: /opt/jdk-{{ jdk_major }}/bin/java
+        remote_src: true

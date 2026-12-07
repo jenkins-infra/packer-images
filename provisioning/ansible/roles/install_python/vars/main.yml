@@ -1,0 +1,32 @@
+---
+# Needed by python installed from the Ubuntu/Debian package, these stay installed.
+# TODO: check if we can use molecule in jenkinsci/packaging without (most of) them
+python3_runtime_packages:
+  - python3
+  - python3-docker
+  - python3-pip
+  - python3-venv
+  - python3-wheel
+
+# Only needed to compile CPython, removed again once the build is done.
+python3_build_packages:
+  - build-essential
+  - gdb
+  - lcov
+  - pkg-config
+  - libbz2-dev
+  - libffi-dev
+  - libgdbm-dev
+  - libgdbm-compat-dev
+  - liblzma-dev
+  - libncurses5-dev
+  - libreadline6-dev
+  - libsqlite3-dev
+  - libssl-dev
+  - lzma
+  - tk-dev
+  - uuid-dev
+  - zlib1g-dev
+  - libmpdec-dev
+  - libzstd-dev
+  - inetutils-inetd

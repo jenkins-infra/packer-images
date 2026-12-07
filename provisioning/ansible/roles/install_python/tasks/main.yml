@@ -1,0 +1,76 @@
+---
+- name: Install the distribution Python packages
+  ansible.builtin.apt:
+    name: "{{ python3_runtime_packages }}"
+    state: present
+    install_recommends: false
+    update_cache: true
+
+# The shell script upgraded the distribution pip here, so it is kept as-is to leave the
+# image unchanged. Note 22.04 permits this and PEP 668 refuses it from 23.04 onwards,
+# so it has to go before 26.04 images can build.
+- name: Upgrade the distribution pip
+  ansible.builtin.pip:
+    name: pip
+    state: latest
+    extra_args: --no-cache-dir
+
+# Checked before anything else, because the build requirements get purged at the end.
+# Without this guard every play reinstalls those packages, re-downloads the tarball and
+# recompiles CPython from source, which is by far the most expensive task in the tree.
+- name: Check whether the from-source Python is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/python{{ python3_short_version }}
+  register: python3_binary
+
+- name: Build and install CPython from source
+  when: not python3_binary.stat.exists
+  block:
+    - name: Install the CPython build requirements
+      ansible.builtin.apt:
+        name: "{{ python3_build_packages }}"
+        state: present
+        install_recommends: false
+
+    - name: Create a temporary directory for the CPython source
+      ansible.builtin.tempfile:
+        state: directory
+      register: python3_temp_dir
+
+    - name: Download and extract the CPython source
+      ansible.builtin.unarchive:
+        src: https://www.python.org/ftp/python/{{ python3_version }}/Python-{{ python3_version }}.tgz
+        dest: "{{ python3_temp_dir.path }}"
+        extra_opts: [--strip-components=1]
+        remote_src: true
+
+    - name: Configure CPython
+      ansible.builtin.command:
+        cmd: ./configure
+        chdir: "{{ python3_temp_dir.path }}"
+        creates: "{{ python3_temp_dir.path }}/Makefile"
+
+    - name: Build CPython
+      ansible.builtin.command:
+        cmd: make
+        chdir: "{{ python3_temp_dir.path }}"
+        creates: "{{ python3_temp_dir.path }}/python"
+
+    # "altinstall" rather than "install" on purpose, so /usr/bin/python3 stays the
+    # distribution one and this build is only reachable as python<major>.<minor>.
+    - name: Install CPython
+      ansible.builtin.command:
+        cmd: make altinstall
+        chdir: "{{ python3_temp_dir.path }}"
+        creates: /usr/local/bin/python{{ python3_short_version }}
+
+    - name: Remove the CPython source directory
+      ansible.builtin.file:
+        path: "{{ python3_temp_dir.path }}"
+        state: absent
+
+    - name: Remove the CPython build requirements
+      ansible.builtin.apt:
+        name: "{{ python3_build_packages }}"
+        state: absent
+        purge: true
