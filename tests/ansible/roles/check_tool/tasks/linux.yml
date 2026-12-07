@@ -1,0 +1,39 @@
+---
+- name: Read current Linux PATH
+  ansible.builtin.shell: printf '%s' "$PATH"
+  register: check_tool_path
+  changed_when: false
+
+- name: Execute tool check
+  ansible.builtin.command:
+    cmd: "{{ check_tool_command }}"
+  when: not check_tool_use_shell
+  environment: >-
+    {{
+      {'PATH': check_tool_path.stdout | trim}
+      | combine(check_tool_environment)
+    }}
+  register: check_tool_command_result
+  changed_when: false
+  timeout: "{{ check_tool_timeout }}"
+
+# For parity with windows.yml, no usage
+- name: Execute tool check using shell
+  ansible.builtin.shell: "{{ check_tool_command }}"
+  when: check_tool_use_shell
+  environment: >-
+    {{
+      {'PATH': check_tool_path.stdout | trim}
+      | combine(check_tool_environment)
+    }}
+  register: check_tool_shell_result
+  changed_when: false
+  timeout: "{{ check_tool_timeout }}"
+
+- name: Set command result
+  ansible.builtin.set_fact:
+    check_tool_result: >-
+      {{
+        check_tool_shell_result if check_tool_use_shell
+        else check_tool_command_result
+      }}
