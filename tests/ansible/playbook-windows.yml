@@ -2,8 +2,9 @@
 - name: Windows tests
   hosts: all
   gather_facts: true
-  # TODO: set to false before merging
-  ignore_errors: true
+  # Can be useful to set it to "true" to check more than one failing task at once
+  # Must be reverted to "false" before merging
+  ignore_errors: false
   vars_files:
     - expected-versions.yml
 

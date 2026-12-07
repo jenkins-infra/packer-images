@@ -170,7 +170,7 @@
 - name: Check Maven with JDK 21 (environment variable)
   ansible.windows.win_shell: mvn -v
   environment:
-    JAVA_HOME: "{{ env_java_home_value }}"
+    JAVA_HOME: 'C:\\tools\\jdk-21'
     PATH: "{{ env_path_value }}"
   register: maven_version_output
   changed_when: false
@@ -232,13 +232,13 @@
     'ffmpeg' not in playwright_browsers.stdout
 
 - name: Check powershell (PowerShell 5)
-  ansible.windows.win_command: powershell -NoProfile -Command "(Get-Host).Version"
+  ansible.windows.win_command: powershell -NoProfile -Command "(Get-Host).Version.ToString()"
   register: powershell_version_output
   changed_when: false
   failed_when: powershell_version_output.rc != 0
 
 - name: Check pwsh (PowerShell 7) version
-  ansible.windows.win_command: pwsh -NoProfile -Command "(Get-Host).Version"
+  ansible.windows.win_command: pwsh -NoProfile -Command "(Get-Host).Version.ToString()"
   environment:
     PATH: "{{ env_path_value }}"
   register: pwsh_version_output
