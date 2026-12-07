@@ -281,7 +281,7 @@
   failed_when: java_check.rc == 0
 
 - name: Check Maven home environment variable
-  ansible.windows.win_command: pwsh -NoProfile -Command "$env:MAVEN_HOME"
+  ansible.windows.win_shell: echo %MAVEN_HOME%
   register: maven_home_output
   changed_when: false
   failed_when: >
