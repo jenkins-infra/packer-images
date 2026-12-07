@@ -3,16 +3,16 @@
 - name: Read current Windows PATH
   ansible.windows.win_shell: |
     Write-Output $env:Path
-  register: windows_path
+  register: env_path
   changed_when: false
 
 - name: Set Windows PATH fact
   ansible.builtin.set_fact:
-    windows_path_value: "{{ windows_path.stdout | trim }}"
+    env_path_value: "{{ env_path.stdout | trim }}"
 
 - name: Display Windows PATH
   ansible.builtin.debug:
-    var: windows_path_value
+    var: env_path_value
 
 - name: Check awscli version
   ansible.windows.win_command: aws --version
@@ -23,7 +23,7 @@
 - name: Check azurecli version
   ansible.windows.win_shell: az --version
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: azurecli_version_output
   changed_when: false
   failed_when: azurecli_version not in azurecli_version_output.stdout
@@ -82,7 +82,7 @@
 - name: Check git version
   ansible.windows.win_command: git --version
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: git_windows_version_output
   changed_when: false
   failed_when: git_windows_version not in git_windows_version_output.stdout
@@ -157,7 +157,7 @@
   ansible.windows.win_shell: mvn -v
   environment:
     JAVA_HOME: C:\tools\jdk-21\bin\
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: maven_version_output
   changed_when: false
   failed_when: maven_version not in maven_version_output.stdout
@@ -171,7 +171,7 @@
 - name: Check nodejs version
   ansible.windows.win_command: node --version
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: nodejs_version_output
   changed_when: false
   failed_when: >
@@ -182,7 +182,7 @@
 - name: Check npm (with negation check)
   ansible.windows.win_shell: npm --version
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: npm_version_output
   changed_when: false
   failed_when: >
@@ -226,7 +226,7 @@
 - name: Check pwsh (PowerShell 7) version
   ansible.windows.win_command: pwsh -NoProfile -Command "(Get-Host).Version"
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: pwsh_version_output
   changed_when: false
   failed_when: >
@@ -236,7 +236,7 @@
 - name: Check python version
   ansible.windows.win_command: python --version
   environment:
-    PATH: "{{ windows_path_value }}"
+    PATH: "{{ env_path_value }}"
   register: python_version_output
   changed_when: false
   failed_when: python3_version not in python_version_output.stdout
