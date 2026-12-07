@@ -94,7 +94,7 @@
   failed_when: hadolint_version not in hadolint_version_output.stdout
 
 - name: Check JDK 8 version
-  ansible.windows.win_command: C:\tools\jdk-8/bin/java -version
+  ansible.windows.win_command: C:\tools\jdk-8\bin\java -version
   register: jdk8_version_output
   changed_when: false
   failed_when: jdk8_version not in jdk8_version_output.stderr
