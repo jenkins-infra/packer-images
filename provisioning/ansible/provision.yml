@@ -43,3 +43,5 @@
     - install_packer
     - install_nodejs
     - setuser
+    - install_asdf
+    - install_ruby
