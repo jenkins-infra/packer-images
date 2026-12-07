@@ -1,0 +1,236 @@
+# yamllint disable rule:line-length
+---
+- name: Check ansible core version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /usr/local/ansible-venv/bin/ansible --version
+    check_tool_expected_output: "{{ ansible_core_version }}"
+
+- name: Check asdf version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: asdf version
+    check_tool_expected_output: "{{ asdf_version }}"
+
+- name: Check bc version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: bc --version
+
+- name: Check bundle
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /home/jenkins/.asdf/shims/bundle -v
+
+- name: Check datadog-agent version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: datadog-agent version
+
+- name: Check doctl version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: doctl version
+    check_tool_expected_output: "{{ doctl_version }}"
+
+- name: Check go version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: go version
+    check_tool_expected_output: "{{ golang_version }}"
+
+- name: Check golangci-lint version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: golangci-lint --version
+    check_tool_expected_output: "{{ golangcilint_version }}"
+
+- name: Check Helm version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: helm version
+    check_tool_expected_output: "{{ helm_version }}"
+
+# Keep standalone: requires three independent regex assertions against one command's output.
+- name: Check Helm plugins (regex pattern matching)
+  ansible.builtin.command: helm plugin list
+  register: helm_plugins
+  changed_when: false
+  failed_when: >
+    helm_plugins.stdout is not regex('diff.*' + helm_diff_version) or
+    helm_plugins.stdout is not regex('helm-git.*' + helm_git_version) or
+    helm_plugins.stdout is not regex('secrets.*' + helm_secrets_version)
+
+- name: Check Helmfile version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: helmfile --version
+    check_tool_expected_output: "{{ helmfile_version }}"
+
+- name: Check JDK 8 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /opt/jdk-8/bin/java -version
+    check_tool_expected_output: "{{ jdk8_version }}"
+    check_tool_expected_output_stream: stderr
+
+- name: Check JDK 11 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /opt/jdk-11/bin/java --version
+    check_tool_expected_output: "{{ jdk11_version }}"
+
+- name: Check JDK 17 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /opt/jdk-17/bin/java --version
+    check_tool_expected_output: "{{ jdk17_version }}"
+
+- name: Check JDK 21 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /opt/jdk-21/bin/java --version
+    check_tool_expected_output: "{{ jdk21_version }}"
+
+- name: Check JDK 25 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /opt/jdk-25/bin/java --version
+    check_tool_expected_output: "{{ jdk25_version }}"
+
+- name: Check netlifydeploy
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: netlify-deploy --help
+
+- name: Check parallel
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: parallel --version
+
+- name: Check playwright version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: playwright --version
+    check_tool_expected_output: "{{ playwright_version }}"
+
+- name: Check playwright installed browsers
+  ansible.builtin.command: playwright install --list
+  register: playwright_browsers
+  changed_when: false
+  failed_when: >
+    playwright_browsers.rc != 0 or
+    'chromium_headless_shell' not in playwright_browsers.stdout or
+    'ffmpeg' not in playwright_browsers.stdout
+
+# python3_version registered in tests_common.yml
+- name: Check Python3 package version versus source version (they should differ)
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: python3 --version
+    check_tool_forbidden_output:
+      - "{{ python3_version }}"
+
+- name: Check rsync version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: rsync --version
+
+# Requires two independent output assertions
+- name: Check ruby versions via asdf different
+  ansible.builtin.command: asdf list ruby
+  environment:
+    PATH: "/home/jenkins/.asdf/bin:/home/jenkins/.asdf/shims:{{ ansible_facts['env']['PATH'] }}"
+  register: ruby_versions
+  changed_when: false
+  failed_when: >
+    ruby_puppet_version not in ruby_versions.stdout or
+    ruby_version not in ruby_versions.stdout
+
+- name: Check sops version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: sops --version
+    check_tool_expected_output: "{{ sops_version }}"
+
+- name: Check typos version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: typos --version
+    check_tool_expected_output: "{{ typos_version }}"
+
+- name: Check unzip version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: unzip -v
+
+- name: Check xq version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: xq --version
+    check_tool_expected_output: "{{ xq_version }}"
+
+- name: Check yamllint version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: yamllint -v
+
+- name: Check zip version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: zip -v
+
+- name: Check rngd version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: rngd --version
+
+- name: Check SSH agent command
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: command -v ssh-agent
+    check_tool_use_shell: true
+
+- name: Check /home/jenkins directory
+  ansible.builtin.stat:
+    path: /home/jenkins
+  register: jenkins_home
+
+- name: Validate jenkins home directory properties
+  ansible.builtin.assert:
+    that:
+      - jenkins_home.stat.exists
+      - jenkins_home.stat.isdir
+      - jenkins_home.stat.mode == '0750'
+      - jenkins_home.stat.pw_name == 'jenkins'
+      - jenkins_home.stat.gr_name == 'jenkins'
+    fail_msg: Jenkins home directory validation failed
+    success_msg: Jenkins home directory validated successfully

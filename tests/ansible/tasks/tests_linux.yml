@@ -14,17 +14,17 @@
   changed_when: false
   failed_when: asdf_version not in asdf_version_output.stdout
 
-- name: Check azcopy version
-  ansible.builtin.command: azcopy --version
-  register: azcopy_version_output
-  changed_when: false
-  failed_when: azcopy_version not in azcopy_version_output.stdout
-
 - name: Check bc version
   ansible.builtin.command: bc --version
   register: bc_version
   changed_when: false
   failed_when: bc_version.rc != 0
+
+- name: Check bundle
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: /home/jenkins/.asdf/shims/bundle -v
 
 - name: Check datadog-agent version
   ansible.builtin.command: datadog-agent version
@@ -37,12 +37,6 @@
   register: doctl_version_output
   changed_when: false
   failed_when: doctl_version not in doctl_version_output.stdout
-
-- name: Check git version
-  ansible.builtin.command: git --version
-  register: git_version_output
-  changed_when: false
-  failed_when: git_linux_version not in git_version_output.stdout
 
 - name: Check Go version
   ansible.builtin.command: go version
@@ -109,22 +103,11 @@
   changed_when: false
   failed_when: jdk25_version not in jdk25_version_output.stdout
 
-- name: Check Maven with JDK 21 (environment variable)
-  ansible.builtin.command: mvn -v
-  environment:
-    JAVA_HOME: /opt/jdk-21
-  register: maven_version_output
-  changed_when: false
-  failed_when: maven_version not in maven_version_output.stdout
-
-- name: Check Node.js version (with negation check)
-  ansible.builtin.command: node --version
-  register: nodejs_version_output
-  changed_when: false
-  failed_when: >
-    npm_version_output.rc != 0 or
-    nodejs_linux_version not in nodejs_version_output.stdout or
-    'Please install a version by running one of the following' in nodejs_version_output.stdout
+- name: Check netlifydeploy
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: netlify-deploy --help
 
 - name: Check Parallel version
   ansible.builtin.command: parallel --version
@@ -147,12 +130,7 @@
     'chromium_headless_shell' not in playwright_browsers.stdout or
     'ffmpeg' not in playwright_browsers.stdout
 
-- name: Check Python3 version
-  ansible.builtin.command: "{{ python3_executable_path }} --version"
-  register: python3_version_output
-  changed_when: false
-  failed_when: python3_version not in python3_version_output.stdout
-
+# python3_version registered in tests_common.yml
 - name: Check Python3 package version versus source version (they should differ)
   ansible.builtin.command: python3 --version
   register: python3_package_version_output
