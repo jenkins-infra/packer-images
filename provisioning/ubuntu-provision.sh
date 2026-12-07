@@ -31,7 +31,6 @@ username=jenkins
 userhome=/home/jenkins
 groupname=jenkins
 install_dir=/usr/local/bin
-asdf_install_dir="${userhome}/.asdf"
 launchable_venv_dir="/usr/local/launchable"
 ansible_venv_dir="/usr/local/ansible-venv"
 
@@ -95,55 +94,6 @@ function clean_apt() {
 function install_ssh_requirements() {
   apt-get update --quiet
   apt-get install --yes --no-install-recommends openssh-client
-}
-
-## Install asdf on the default user's home
-function install_asdf() {
-  local archive profile_script
-  archive=/tmp/asdf.tgz
-  profile_script="${userhome}/.bashrc"
-
-  if test -f "${userhome}/.asdf/asdf.sh"
-  then
-    return 0
-  fi
-  test -d "${userhome}"
-
-  curl --fail --silent --show-error --location "https://github.com/asdf-vm/asdf/archive/refs/tags/v${ASDF_VERSION}.tar.gz" --output "${archive}"
-  mkdir -p "${asdf_install_dir}"
-  tar --extract --gunzip --file="${archive}" --directory="${asdf_install_dir}" --strip-components=1 #strip the 1st-level directory of the archive as it has a changing name (asdf-<version>)
-
-  touch "${profile_script}"
-  echo ". ${asdf_install_dir}/asdf.sh" >> "${profile_script}"
-  chown -R "${username}:${groupname}" "${userhome}"
-  rm -f "${archive}"
-
-  ## append to the system wide path variable, need to be seconded for docker in packer sources.pkr.hcl
-  ## https://backreference.org/2010/02/20/using-different-delimiters-in-sed/index.html
-  sed --in-place --regexp-extended "s|^PATH=\"(.*)\"$|PATH=\"${asdf_install_dir}/shims:${asdf_install_dir}/bin:\1\"|" /etc/environment
-}
-
-## Install the ASDF Plugin passed as argument ($1 is the name and $2 the URL)
-function install_asdf_plugin() {
-  local plugin_name="${1}"
-  local plugin_url="${2}"
-
-  # Git is required to install asdf plugins
-  command -v git >/dev/null 2>&1
-
-  su - "${username}" -c "source ${asdf_install_dir}/asdf.sh && asdf plugin add ${plugin_name} ${plugin_url}"
-}
-
-## Install an ASDF Package in the default user's ASDF installation and mark it as the default global installation
-function install_asdf_package() {
-  local package_name="${1}"
-  local package_version="${2}"
-
-  # Git is required to install asdf packages
-  command -v git >/dev/null 2>&1
-
-  su - "${username}" -c "source ${asdf_install_dir}/asdf.sh && asdf install ${package_name} ${package_version}"
-  su - "${username}" -c "source ${asdf_install_dir}/asdf.sh && asdf global ${package_name} ${package_version}"
 }
 
 ## Ensure Docker is installed as per https://docs.docker.com/engine/install/ubuntu/
@@ -254,19 +204,6 @@ function install_helm(){
   su - "${username}" -c "helm plugin install https://github.com/aslafy-z/helm-git.git --version v${HELM_GIT_VERSION} --verify=false"
 }
 
-## Install Ruby with asdf
-function install_ruby() {
-  versionToInstall="${1:-$RUBY_VERSION}"
-  # Ensure that ASDF is installed
-  test -f "${asdf_install_dir}/asdf.sh"
-  # Ensure that require dependencies are present to install Ruby
-  apt-get update --quiet
-  apt-get install --yes --no-install-recommends autoconf bison build-essential libssl-dev libyaml-dev libreadline6-dev zlib1g-dev libncurses5-dev libffi-dev libgdbm6 libgdbm-dev libdb-dev
-  # Install Ruby with ASDF and set it as default installation
-  install_asdf_plugin ruby https://github.com/asdf-vm/asdf-ruby.git
-  install_asdf_package ruby "${versionToInstall}"
-}
-
 
 # https://docs.aws.amazon.com/cli/latest/userguide/getting-started-version.html
 function install_awscli() {
@@ -337,14 +274,11 @@ function main() {
   set_locale # Define the locale
   clean_apt
   install_ssh_requirements # Ensure that OpenSSH CLI and SSH agent are installed
-  install_asdf # Before all the others but after the jenkins home is created
   install_docker # needed by the pipeline
   install_jdks # needed by the pipeline
   install_python
   install_ansible
   install_golang
-  install_ruby "${RUBY_PUPPET_VERSION}"
-  install_ruby "${RUBY_VERSION}"
   install_awscli
   install_playwright
   install_launchable
