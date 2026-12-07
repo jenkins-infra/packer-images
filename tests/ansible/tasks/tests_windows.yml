@@ -300,7 +300,7 @@
   changed_when: false
   failed_when: >
     maven_home_output.rc != 0 or
-    (maven_home_output.stdout | trim) != ('C:\tools\apache-maven-' ~ maven_version)
+    (maven_home_output.stdout | trim) != ('C:\\tools\\apache-maven-' ~ maven_version)
 
 - name: Check Datadog agent installation
   ansible.windows.win_stat:
