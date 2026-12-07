@@ -1,0 +1,47 @@
+---
+- name: Validate check_tool_command
+  ansible.builtin.assert:
+    that:
+      - check_tool_command is defined
+      - check_tool_command | length > 0
+    fail_msg: "check_tool_command must be defined and non-empty"
+
+- name: Validate expected output stream
+  ansible.builtin.assert:
+    that:
+      - check_tool_expected_output_stream in ['stdout', 'stderr']
+    fail_msg: >-
+      check_tool_expected_output_stream must be either 'stdout' or 'stderr',
+      got '{{ check_tool_expected_output_stream }}'.
+
+- name: Execute command on Linux
+  ansible.builtin.include_tasks: linux.yml
+  when: ansible_facts['os_family'] != 'Windows'
+
+- name: Execute command on Windows
+  ansible.builtin.include_tasks: windows.yml
+  when: ansible_facts['os_family'] == 'Windows'
+
+- name: Validate command result
+  ansible.builtin.assert:
+    that:
+      - check_tool_result.rc == check_tool_expected_rc
+      - >-
+        check_tool_expected_output is none or
+        check_tool_expected_output in
+        check_tool_result[check_tool_expected_output_stream]
+    fail_msg: >-
+      Unexpected result for '{{ check_tool_command }}':
+      rc={{ check_tool_result.rc }},
+      stdout={{ check_tool_result.stdout }},
+      stderr={{ check_tool_result.stderr }}
+
+- name: Verify command output does not contain forbidden strings
+  ansible.builtin.assert:
+    that:
+      - item not in check_tool_result.stdout
+      - item not in check_tool_result.stderr
+    fail_msg: >-
+      Command '{{ check_tool_command }}' output contains forbidden string:
+      '{{ item }}'
+  loop: "{{ check_tool_forbidden_output }}"
