@@ -29,6 +29,7 @@
     - name: Create a temporary directory for the JDK downloads
       ansible.builtin.tempfile:
         state: directory
+        path: /tmp
       register: jdks_temp_dir
 
     # The key travels with the role, so nothing needs uploading to /tmp/gpg-keys.
@@ -52,7 +53,11 @@
         loop_var: jdk
         label: "{{ jdk.key }}"
 
-    - name: Remove the temporary JDK directory
-      ansible.builtin.file:
-        path: "{{ jdks_temp_dir.path }}"
-        state: absent
+    # Deliberately not removed here. Importing the key starts a gpg-agent inside
+    # GNUPGHOME, which keeps four sockets there (S.gpg-agent and friends). The file
+    # module deletes with shutil.rmtree, which walks the directory and then unlinks, so
+    # a socket the agent retires in between makes it fail with ENOENT on, for example,
+    # S.gpg-agent.ssh. It is a race, which is why it only showed up on the fast docker
+    # build. The shell function did not remove its mktemp GNUPGHOME either: cleanup()
+    # in ubuntu-provision.sh ends the build with `rm -rf /tmp/*`, which tolerates files
+    # vanishing underneath it. That still runs after this role, hence path: /tmp above.
