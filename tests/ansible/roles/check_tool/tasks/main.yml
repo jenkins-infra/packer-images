@@ -4,7 +4,7 @@
     that:
       - check_tool_command is defined
       - check_tool_command | length > 0
-    fail_msg: "check_tool_command must be defined and non-empty"
+    fail_msg: check_tool_command must be defined and non-empty
     quiet: true
 
 - name: Validate expected output stream
@@ -27,11 +27,9 @@
 - name: Display tool check output
   ansible.builtin.debug:
     msg:
-      - "Command: {{ check_tool_command }}"
-      - "stdout:"
-      - "{{ check_tool_result.stdout | default('') }}"
-      - "stderr:"
-      - "{{ check_tool_result.stderr | default('') }}"
+      - 'Command: {{ check_tool_command }}'
+      - 'stdout: {{ check_tool_result.stdout | default("No stdout") }}'
+      - 'stderr: {{ check_tool_result.stderr | default("No stderr") }}'
   when: check_tool_show_output
 
 - name: Validate command result
@@ -57,4 +55,4 @@
       Command '{{ check_tool_command }}' output contains forbidden string:
       '{{ item }}'
     quiet: true
-  loop: "{{ check_tool_forbidden_output }}"
+  loop: '{{ check_tool_forbidden_output }}'

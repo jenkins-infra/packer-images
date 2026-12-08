@@ -5,14 +5,14 @@
     name: check_tool
   vars:
     check_tool_command: aws --version
-    check_tool_expected_output: "{{ awscli_version }}"
+    check_tool_expected_output: '{{ awscli_version }}'
 
 - name: Check azurecli version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: az --version
-    check_tool_expected_output: "{{ azurecli_version }}"
+    check_tool_expected_output: '{{ azurecli_version }}'
     check_tool_use_shell: true
 
 - name: Check azcopy version
@@ -20,35 +20,35 @@
     name: check_tool
   vars:
     check_tool_command: azcopy --version
-    check_tool_expected_output: "{{ azcopy_version }}"
+    check_tool_expected_output: '{{ azcopy_version }}'
 
 - name: Check cst version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: container-structure-test version
-    check_tool_expected_output: "{{ cst_version }}"
+    check_tool_expected_output: '{{ cst_version }}'
 
 - name: Check docker version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: docker -v
-    check_tool_expected_output: "{{ docker_version }}"
+    check_tool_expected_output: '{{ docker_version }}'
 
 - name: Check docker_buildx version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: docker buildx version
-    check_tool_expected_output: "{{ docker_buildx_version }}"
+    check_tool_expected_output: '{{ docker_buildx_version }}'
 
 - name: Check gh version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: gh --version
-    check_tool_expected_output: "{{ gh_version }}"
+    check_tool_expected_output: '{{ gh_version }}'
 
 - name: Check git Linux version
   when: ansible_facts['os_family'] != 'Windows'
@@ -56,7 +56,7 @@
     name: check_tool
   vars:
     check_tool_command: git --version
-    check_tool_expected_output: "{{ git_linux_version }}"
+    check_tool_expected_output: '{{ git_linux_version }}'
 
 - name: Check git Windows version
   when: ansible_facts['os_family'] == 'Windows'
@@ -64,42 +64,42 @@
     name: check_tool
   vars:
     check_tool_command: git --version
-    check_tool_expected_output: "{{ git_windows_version }}"
+    check_tool_expected_output: '{{ git_windows_version }}'
 
 - name: Check hadolint version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: hadolint --version
-    check_tool_expected_output: "{{ hadolint_version }}"
+    check_tool_expected_output: '{{ hadolint_version }}'
 
 - name: Check jq version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: jq --version
-    check_tool_expected_output: "{{ jq_version }}"
+    check_tool_expected_output: '{{ jq_version }}'
 
 - name: Check jxreleaseversion version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: jx-release-version -version
-    check_tool_expected_output: "{{ jxreleaseversion_version }}"
+    check_tool_expected_output: '{{ jxreleaseversion_version }}'
 
 - name: Check kubectl version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: kubectl version --client
-    check_tool_expected_output: "{{ kubectl_version }}"
+    check_tool_expected_output: '{{ kubectl_version }}'
 
 - name: Check launchable version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: launchable --version
-    check_tool_expected_output: "{{ launchable_version }}"
+    check_tool_expected_output: '{{ launchable_version }}'
 
 - name: Check make
   ansible.builtin.include_role:
@@ -113,9 +113,9 @@
     name: check_tool
   vars:
     check_tool_command: mvn -v
-    check_tool_expected_output: "{{ maven_version }}"
+    check_tool_expected_output: '{{ maven_version }}'
     check_tool_environment:
-      JAVA_HOME: "/opt/jdk-{{ jdk_current_default_major_version }}"
+      JAVA_HOME: '/opt/jdk-{{ jdk_current_default_major_version }}'
 
 - name: Check Maven with current default JDK (environment variable, Windows)
   when: ansible_facts['os_family'] == 'Windows'
@@ -123,16 +123,16 @@
     name: check_tool
   vars:
     check_tool_command: mvn -v
-    check_tool_expected_output: "{{ maven_version }}"
+    check_tool_expected_output: '{{ maven_version }}'
     check_tool_environment:
-      JAVA_HOME: "C:\\tools\\jdk-{{ jdk_current_default_major_version }}"
+      JAVA_HOME: 'C:\tools\jdk-{{ jdk_current_default_major_version }}'
 
 - name: Check Node.js Linux version (with negation check)
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: node --version
-    check_tool_expected_output: "{{ nodejs_linux_version }}"
+    check_tool_expected_output: '{{ nodejs_linux_version }}'
     check_tool_forbidden_output:
       - Please install a version by running one of the following
 
@@ -141,7 +141,7 @@
     name: check_tool
   vars:
     check_tool_command: node --version
-    check_tool_expected_output: "{{ nodejs_windows_version }}"
+    check_tool_expected_output: '{{ nodejs_windows_version }}'
     check_tool_forbidden_output:
       - Please install a version by running one of the following
 
@@ -158,15 +158,15 @@
     name: check_tool
   vars:
     check_tool_command: packer -v
-    check_tool_expected_output: "{{ packer_version }}"
+    check_tool_expected_output: '{{ packer_version }}'
 
 - name: Check python3 version on Linux
   when: ansible_facts['os_family'] != 'Windows'
   ansible.builtin.include_role:
     name: check_tool
   vars:
-    check_tool_command: "{{ python3_executable_path }} --version"
-    check_tool_expected_output: "{{ python3_version }}"
+    check_tool_command: '{{ python3_executable_path }} --version'
+    check_tool_expected_output: '{{ python3_version }}'
 
 - name: Check python3 version on Windows
   when: ansible_facts['os_family'] == 'Windows'
@@ -174,14 +174,14 @@
     name: check_tool
   vars:
     check_tool_command: python --version
-    check_tool_expected_output: "{{ python3_version }}"
+    check_tool_expected_output: '{{ python3_version }}'
 
 - name: Check Terraform version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: terraform version
-    check_tool_expected_output: "{{ terraform_version }}"
+    check_tool_expected_output: '{{ terraform_version }}'
     check_tool_timeout: 120
 
 - name: Check updatecli version
@@ -189,14 +189,14 @@
     name: check_tool
   vars:
     check_tool_command: updatecli version
-    check_tool_expected_output: "{{ updatecli_version }}"
+    check_tool_expected_output: '{{ updatecli_version }}'
 
 - name: Check yq version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: yq --version
-    check_tool_expected_output: "{{ yq_version }}"
+    check_tool_expected_output: '{{ yq_version }}'
 
 - name: Verify Java is absent from PATH (Linux)
   when: ansible_facts['os_family'] != 'Windows'

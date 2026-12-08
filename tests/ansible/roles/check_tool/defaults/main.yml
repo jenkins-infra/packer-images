@@ -1,5 +1,5 @@
 ---
-check_tool_command: ""
+check_tool_command: ''
 check_tool_expected_rc: 0
 check_tool_expected_output: null
 check_tool_expected_output_stream: stdout

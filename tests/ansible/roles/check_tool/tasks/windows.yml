@@ -6,7 +6,7 @@
   changed_when: false
 
 - name: Execute tool check
-  ansible.windows.win_command: "{{ check_tool_command }}"
+  ansible.windows.win_command: '{{ check_tool_command }}'
   when: not check_tool_use_shell
   environment: >-
     {{
@@ -15,10 +15,10 @@
     }}
   register: check_tool_command_result
   changed_when: false
-  timeout: "{{ check_tool_timeout }}"
+  timeout: '{{ check_tool_timeout }}'
 
 - name: Execute tool check using shell
-  ansible.windows.win_shell: "{{ check_tool_command }}"
+  ansible.windows.win_shell: '{{ check_tool_command }}'
   when: check_tool_use_shell
   environment: >-
     {{
@@ -27,7 +27,7 @@
     }}
   register: check_tool_shell_result
   changed_when: false
-  timeout: "{{ check_tool_timeout }}"
+  timeout: '{{ check_tool_timeout }}'
 
 - name: Set command result
   ansible.builtin.set_fact:

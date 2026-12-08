@@ -4,7 +4,7 @@
   gather_facts: true
   # Can be useful to set it to "true" to check more than one failing task
   # Must be reverted to "false" before merging
-  ignore_errors: true
+  ignore_errors: false
   vars_files:
     - expected-versions.yml
 

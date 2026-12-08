@@ -12,22 +12,22 @@
     name: check_tool
   vars:
     check_tool_command: docker-compose -v
-    check_tool_expected_output: "{{ compose_version }}"
+    check_tool_expected_output: '{{ compose_version }}'
 
 - name: Check dotnet Framework 3.5
   ansible.builtin.include_role:
     name: check_tool
   vars:
-    check_tool_command: >-
-      pwsh -command "Test-Path -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5'"
-    check_tool_expected_output: "True"
+    check_tool_command: Test-Path -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5'
+    check_tool_use_shell: true
+    check_tool_expected_output: 'True'
 
 - name: Check JDK 8 version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: C:\tools\jdk-8\bin\java -version
-    check_tool_expected_output: "{{ jdk8_version }}"
+    check_tool_expected_output: '{{ jdk8_version }}'
     check_tool_expected_output_stream: stderr
 
 - name: Check JDK 11 version
@@ -35,35 +35,35 @@
     name: check_tool
   vars:
     check_tool_command: C:\tools\jdk-11\bin\java.exe --version
-    check_tool_expected_output: "{{ jdk11_version }}"
+    check_tool_expected_output: '{{ jdk11_version }}'
 
 - name: Check JDK 17 version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: C:\tools\jdk-17\bin\java.exe --version
-    check_tool_expected_output: "{{ jdk17_version }}"
+    check_tool_expected_output: '{{ jdk17_version }}'
 
 - name: Check JDK 21 version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: C:\tools\jdk-21\bin\java.exe --version
-    check_tool_expected_output: "{{ jdk21_version }}"
+    check_tool_expected_output: '{{ jdk21_version }}'
 
 - name: Check JDK 25 version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: C:\tools\jdk-25\bin\java.exe --version
-    check_tool_expected_output: "{{ jdk25_version }}"
+    check_tool_expected_output: '{{ jdk25_version }}'
 
 - name: Check nuget version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: nuget help
-    check_tool_expected_output: "{{ nuget_version }}"
+    check_tool_expected_output: '{{ nuget_version }}'
 
 - name: Check powershell (PowerShell 5)
   ansible.builtin.include_role:
@@ -76,28 +76,28 @@
     name: check_tool
   vars:
     check_tool_command: pwsh -NoProfile -Command "(Get-Host).Version.ToString()"
-    check_tool_expected_output: "{{ windows_pwsh_version }}"
+    check_tool_expected_output: '{{ windows_pwsh_version }}'
 
 - name: Check ruby version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: ruby -v
-    check_tool_expected_output: "{{ ruby_version }}"
+    check_tool_expected_output: '{{ ruby_version }}'
 
 - name: Check updatecli version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: updatecli version
-    check_tool_expected_output: "{{ updatecli_version }}"
+    check_tool_expected_output: '{{ updatecli_version }}'
 
 - name: Check yq version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: yq --version
-    check_tool_expected_output: "{{ yq_version }}"
+    check_tool_expected_output: '{{ yq_version }}'
 
 # Other checks
 - name: Check tar has zstd support
@@ -111,9 +111,9 @@
   ansible.builtin.include_role:
     name: check_tool
   vars:
-    check_tool_command: echo %MAVEN_HOME%
+    check_tool_command: Write-Output $env:MAVEN_HOME
     check_tool_use_shell: true
-    check_tool_expected_output: "C:\\tools\\apache-maven-{{ maven_version }}"
+    check_tool_expected_output: 'C:\tools\apache-maven-{{ maven_version }}'
 
 - name: Check Datadog agent installation
   ansible.windows.win_stat:
