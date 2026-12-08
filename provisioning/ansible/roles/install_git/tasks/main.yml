@@ -33,3 +33,8 @@
     state: present
     install_recommends: false
     update_cache: true
+
+- name: Hold git at installed version
+  ansible.builtin.dpkg_selections:
+    name: git
+    selection: hold
