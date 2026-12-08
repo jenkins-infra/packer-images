@@ -24,6 +24,16 @@
   ansible.builtin.include_tasks: windows.yml
   when: ansible_facts['os_family'] == 'Windows'
 
+- name: Display tool check output
+  ansible.builtin.debug:
+    msg:
+      - "Command: {{ check_tool_command }}"
+      - "stdout:"
+      - "{{ check_tool_result.stdout | default('') }}"
+      - "stderr:"
+      - "{{ check_tool_result.stderr | default('') }}"
+  when: check_tool_show_output
+
 - name: Validate command result
   ansible.builtin.assert:
     that:
