@@ -33,3 +33,8 @@
     state: present
     install_recommends: false
     update_cache: true
+
+- name: Hold azure-cli at installed version
+  ansible.builtin.dpkg_selections:
+    name: azure-cli
+    selection: hold
