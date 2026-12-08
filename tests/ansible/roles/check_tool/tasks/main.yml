@@ -5,6 +5,7 @@
       - check_tool_command is defined
       - check_tool_command | length > 0
     fail_msg: "check_tool_command must be defined and non-empty"
+    quiet: true
 
 - name: Validate expected output stream
   ansible.builtin.assert:
@@ -13,6 +14,7 @@
     fail_msg: >-
       check_tool_expected_output_stream must be either 'stdout' or 'stderr',
       got '{{ check_tool_expected_output_stream }}'.
+    quiet: true
 
 - name: Execute command on Linux
   ansible.builtin.include_tasks: linux.yml
@@ -44,4 +46,5 @@
     fail_msg: >-
       Command '{{ check_tool_command }}' output contains forbidden string:
       '{{ item }}'
+    quiet: true
   loop: "{{ check_tool_forbidden_output }}"
