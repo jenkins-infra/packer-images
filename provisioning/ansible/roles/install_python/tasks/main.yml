@@ -6,14 +6,9 @@
     install_recommends: false
     update_cache: true
 
-# The shell script upgraded the distribution pip here, so it is kept as-is to leave the
-# image unchanged. Note 22.04 permits this and PEP 668 refuses it from 23.04 onwards,
-# so it has to go before 26.04 images can build.
-- name: Upgrade the distribution pip
-  ansible.builtin.pip:
-    name: pip
-    state: latest
-    extra_args: --no-cache-dir
+# The shell script upgraded the distribution pip here. Dropped rather than moved, because
+# PEP 668 refuses a system wide pip install from 23.04 onwards, so it fails on 26.04.
+# #3293 removes the same line from ubuntu-provision.sh for the same reason.
 
 # Checked before anything else, because the build requirements get purged at the end.
 # Without this guard every play reinstalls those packages, re-downloads the tarball and
