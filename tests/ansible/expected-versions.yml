@@ -1,8 +1,8 @@
 ansible_core_version: 2.22.1
 asdf_version: 0.15.0
-awscli_version: 2.43.4
+awscli_version: 2.43.6
 azcopy_version: 10.34.2
-azurecli_version: 2.94.0
+azurecli_version: 2.94.1
 chocolatey_version: 1.4.0
 compose_version: 5.8.1
 cst_version: 1.22.1
@@ -34,7 +34,7 @@ launchable_version: 1.126.1
 maven_version: 3.10.2
 netlifydeploy_version: 0.2.2
 nodejs_linux_version: 24.24.0
-nodejs_windows_version: 24.23.0
+nodejs_windows_version: 24.24.0
 nuget_version: 8.0.1
 packer_version: 1.16.3
 playwright_version: 1.65.2
