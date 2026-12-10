@@ -15,6 +15,7 @@
     }}
   register: check_tool_command_result
   changed_when: false
+  failed_when: false
   timeout: '{{ check_tool_timeout }}'
 
 # For parity with windows.yml, no usage
@@ -28,6 +29,7 @@
     }}
   register: check_tool_shell_result
   changed_when: false
+  failed_when: false
   timeout: '{{ check_tool_timeout }}'
 
 - name: Set command result
