@@ -40,11 +40,14 @@
         check_tool_expected_output is none or
         check_tool_expected_output in
         check_tool_result[check_tool_expected_output_stream]
-    fail_msg: >-
+    fail_msg: |-
       Unexpected result for '{{ check_tool_command }}':
-      rc={{ check_tool_result.rc }},
-      stdout={{ check_tool_result.stdout }},
-      stderr={{ check_tool_result.stderr }}
+        Expected rc: {{ check_tool_expected_rc }}
+        Actual rc:   {{ check_tool_result.rc }}
+        Expected output: {{ check_tool_expected_output | to_json }}
+        Output stream:   {{ check_tool_expected_output_stream }}
+        stdout: {{ check_tool_result.stdout | to_json }}
+        stderr: {{ check_tool_result.stderr | to_json }}
 
 - name: Verify command output does not contain forbidden strings
   ansible.builtin.assert:
