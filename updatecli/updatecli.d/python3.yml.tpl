@@ -76,12 +76,14 @@ conditions:
       command: curl --silent --show-error --fail --head https://www.python.org/ftp/python/{{ source "lastVersion" }}/Python-{{ source "lastVersion" }}.tgz
 
 targets:
-  updateVersionInAnsibleTests:
-    name: Bump `python3` version in Ansible expected versions to `{{ source "lastVersion" }}`
+  updateVersion:
+    name: Bump `python3` version to `{{ source "lastVersion" }}`
     sourceid: lastVersion
     kind: yaml
     spec:
-      file: tests/ansible/expected-versions.yml
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: "$.python3_version"
     scmid: default
 
