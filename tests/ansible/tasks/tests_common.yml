@@ -129,6 +129,7 @@
       JAVA_HOME: 'C:\tools\jdk-{{ jdk_current_default_major_version }}'
 
 - name: Check Node.js Linux version (with negation check)
+  when: ansible_facts['os_family'] != 'Windows'
   ansible.builtin.include_role:
     name: check_tool
   vars:
@@ -138,6 +139,7 @@
       - Please install a version by running one of the following
 
 - name: Check Node.js Windows version (with negation check)
+  when: ansible_facts['os_family'] == 'Windows'
   ansible.builtin.include_role:
     name: check_tool
   vars:
