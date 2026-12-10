@@ -123,6 +123,7 @@
     name: check_tool
   vars:
     check_tool_command: mvn -v
+    check_tool_use_shell: true
     check_tool_expected_output: '{{ maven_version }}'
     check_tool_environment:
       JAVA_HOME: 'C:\tools\jdk-{{ jdk_current_default_major_version }}'
@@ -150,6 +151,7 @@
     name: check_tool
   vars:
     check_tool_command: npm --version
+    check_tool_use_shell: true
     check_tool_forbidden_output:
       - No preset version installed for command npm
 
