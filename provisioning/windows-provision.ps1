@@ -244,7 +244,7 @@ $downloads['yq'] = @{
     'local' = "$baseDir\yq.exe"
 };
 $downloads['az'] = @{
-    'url' = 'https://azcliprod.blob.core.windows.net/msi/azure-cli-{0}.msi' -f $env:AZURECLI_VERSION;
+    'url' = 'https://azcliprod.blob.core.windows.net/msi/azure-cli-{0}-x64.msi' -f $env:AZURECLI_VERSION;
     'local' = "$baseDir\AzureCLI.msi";
     'postExpand' = {
         ## Add these options to msiexec.exe to write debug to the log file
