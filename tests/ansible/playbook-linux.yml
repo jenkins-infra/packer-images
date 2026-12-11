@@ -8,7 +8,7 @@
   vars_files:
     - expected-versions.yml
   vars:
-    python3_executable_path: "/usr/local/bin/python{{ python3_version.split('.')[:2] | join('.') }}"
+    python3_executable_path: "/usr/local/bin/python{{ python3_minor_version }}"
     ansible_python_interpreter: "{{ python3_executable_path }}"
 
   tasks:
