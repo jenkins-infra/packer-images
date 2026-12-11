@@ -25,7 +25,7 @@ aws:
       arm64: ami-06b5690c5f9da079b
     "26.04":
       amd64: ami-0b064c912c726f739
-      arm64: ami-07b45131b6d42164e
+      arm64: ami-0f0c6d8ce396b711c
   windows:
     "2025":
       amd64: ami-01fbdd2ff770accbe
