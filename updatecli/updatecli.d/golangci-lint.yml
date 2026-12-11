@@ -28,7 +28,9 @@ targets:
     name: "Update the `golangci-lint` version in provisioning's tools-versions.yml and tests' expected-versions.yml files"
     kind: yaml
     spec:
-      file: ./provisioning/tools-versions.yml
+      files:
+        - provisioning/tools-versions.yml
+        - tests/ansible/expected-versions.yml
       key: $.golangcilint_version
     scmid: default
 
