@@ -9,7 +9,7 @@ chocolatey_version: 1.4.0
 compose_version: 5.8.1
 cst_version: 1.22.1
 docker_buildx_version: 0.39.1
-docker_version: 29.10.1
+docker_version: 29.10.2
 doctl_version: 2.17.0
 gh_version: 2.106.1
 git_linux_version: 2.56.1
