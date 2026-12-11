@@ -1,0 +1,8 @@
+---
+- name: Install Ruby {{ ruby_wanted_version }}
+  ansible.builtin.shell:
+    cmd: . {{ asdf_install_dir }}/asdf.sh && asdf install ruby {{ ruby_wanted_version }}
+    creates: "{{ asdf_install_dir }}/installs/ruby/{{ ruby_wanted_version }}"
+    executable: /bin/bash
+  become: true
+  become_user: "{{ jenkins_username }}"

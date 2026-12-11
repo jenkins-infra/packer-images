@@ -1,0 +1,2 @@
+---
+asdf_install_dir: "{{ jenkins_userhome }}/.asdf"
