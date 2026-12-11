@@ -22,7 +22,7 @@ aws:
   ubuntu:
     "22.04":
       amd64: ami-018f6e0b02badf7d6
-      arm64: ami-023c39310d45376a0
+      arm64: ami-06b5690c5f9da079b
     "26.04":
       amd64: ami-0b064c912c726f739
       arm64: ami-07b45131b6d42164e
