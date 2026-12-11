@@ -21,7 +21,7 @@ docker:
 aws:
   ubuntu:
     "22.04":
-      amd64: ami-0784dec48d5ca1e4e
+      amd64: ami-018f6e0b02badf7d6
       arm64: ami-023c39310d45376a0
     "26.04":
       amd64: ami-0b064c912c726f739
