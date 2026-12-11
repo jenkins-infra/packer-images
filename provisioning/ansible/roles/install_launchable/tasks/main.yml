@@ -1,0 +1,23 @@
+---
+# Built on the distribution python3, which is what the shell script used here. Note
+# this differs from install_ansible, which uses the from-source build.
+- name: Install the Launchable virtual environment build requirements
+  ansible.builtin.pip:
+    name:
+      - setuptools
+      - wheel
+    virtualenv: "{{ launchable_venv_dir }}"
+    virtualenv_command: python3 -m venv
+    extra_args: --require-virtualenv --no-cache-dir
+
+- name: Install Launchable
+  ansible.builtin.pip:
+    name: launchable=={{ launchable_version }}
+    virtualenv: "{{ launchable_venv_dir }}"
+    extra_args: --require-virtualenv --no-cache-dir
+
+- name: Symlink Launchable into the PATH
+  ansible.builtin.file:
+    src: "{{ launchable_venv_dir }}/bin/launchable"
+    dest: /usr/local/bin/launchable
+    state: link

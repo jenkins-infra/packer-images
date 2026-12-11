@@ -1,0 +1,37 @@
+---
+# The AWS CLI archives are named after the kernel architecture (x86_64, aarch64),
+# which is exactly what ansible_facts['architecture'] reports, so no mapping is needed.
+
+# Checked up front because the download is a ~60MB zip and the temporary directory is
+# new on every run, so a `creates` guard inside it would never match and the archive
+# would be fetched again on each play.
+- name: Check whether the AWS CLI is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: awscli_binary
+
+- name: Install the AWS CLI
+  when: not awscli_binary.stat.exists
+  block:
+    - name: Create a temporary download directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: awscli_temp_dir
+
+    - name: Download and extract the AWS CLI installer
+      ansible.builtin.unarchive:
+        src: https://awscli.amazonaws.com/awscli-exe-linux-{{ ansible_facts['architecture'] }}-{{ awscli_version }}.zip
+        dest: "{{ awscli_temp_dir.path }}"
+        remote_src: true
+
+    # The installer AWS ships inside the archive. It is the documented install path.
+    # Ref. https://docs.aws.amazon.com/cli/latest/userguide/getting-started-version.html
+    - name: Run the AWS CLI installer
+      ansible.builtin.command:
+        cmd: "{{ awscli_temp_dir.path }}/aws/install"
+        creates: /usr/local/bin/aws
+
+    - name: Remove the temporary download directory
+      ansible.builtin.file:
+        path: "{{ awscli_temp_dir.path }}"
+        state: absent
