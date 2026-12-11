@@ -2,7 +2,7 @@
 azure:
   windows:
     "2025":
-      amd64: "26100.34029.261205"
+      amd64: "26100.34034.261209"
   ubuntu:
     "22.04":
       amd64: 22.04.202612030
@@ -21,7 +21,7 @@ docker:
 aws:
   ubuntu:
     "22.04":
-      amd64: ami-0784dec48d5ca1e4e
+      amd64: ami-018f6e0b02badf7d6
       arm64: ami-06b5690c5f9da079b
     "26.04":
       amd64: ami-0b064c912c726f739
