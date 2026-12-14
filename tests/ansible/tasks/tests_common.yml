@@ -191,9 +191,12 @@
   vars:
     check_tool_command: playwright install --list
     check_tool_use_shell: '{{ ansible_facts["os_family"] == "Windows" }}'
-    check_tool_expected_outputs:
-      - chromium_headless_shell
-      - ffmpeg
+
+- name: Validate Playwright installed browsers
+  ansible.builtin.assert:
+    that:
+      - "'chromium_headless_shell' in check_tool_result.stdout"
+      - "'ffmpeg' in check_tool_result.stdout"
 
 - name: Check python3 version
   ansible.builtin.include_role:
