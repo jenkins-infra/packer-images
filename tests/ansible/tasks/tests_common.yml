@@ -50,21 +50,13 @@
     check_tool_command: gh --version
     check_tool_expected_output: '{{ gh_version }}'
 
-- name: Check git Linux version
-  when: ansible_facts['os_family'] != 'Windows'
+- name: Check git version
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: git --version
-    check_tool_expected_output: '{{ git_linux_version }}'
-
-- name: Check git Windows version
-  when: ansible_facts['os_family'] == 'Windows'
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: git --version
-    check_tool_expected_output: '{{ git_windows_version }}'
+    check_tool_expected_output: >-
+      {{ git_windows_version if ansible_facts['os_family'] == 'Windows' else git_linux_version }}
 
 - name: Check hadolint version
   ansible.builtin.include_role:
@@ -72,6 +64,47 @@
   vars:
     check_tool_command: hadolint --version
     check_tool_expected_output: '{{ hadolint_version }}'
+
+- name: Check JDK 8 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'C:\tools\jdk-8\bin\' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-8/bin/' }}java -version
+    check_tool_expected_output: '{{ jdk8_version }}'
+    check_tool_expected_output_stream: stderr
+
+- name: Check JDK 11 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'C:\tools\jdk-11\bin\' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-11/bin/' }}java -version
+    check_tool_expected_output: '{{ jdk11_version }}'
+
+- name: Check JDK 17 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'C:\tools\jdk-17\bin\' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-17/bin/' }}java -version
+    check_tool_expected_output: '{{ jdk17_version }}'
+
+- name: Check JDK 21 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'C:\tools\jdk-21\bin\' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-21/bin/' }}java -version
+    check_tool_expected_output: '{{ jdk21_version }}'
+
+- name: Check JDK 25 version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'C:\tools\jdk-25\bin\' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-25/bin/' }}java -version
+    check_tool_expected_output: '{{ jdk25_version }}'
 
 - name: Check jq version
   ansible.builtin.include_role:
@@ -107,44 +140,24 @@
   vars:
     check_tool_command: make --version
 
-- name: Check Maven with current default JDK (environment variable, Linux)
-  when: ansible_facts['os_family'] != 'Windows'
+- name: Check Maven with current default JDK (environment variable)
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: mvn -v
+    check_tool_use_shell: "{{ ansible_facts['os_family'] == 'Windows' }}"
     check_tool_expected_output: '{{ maven_version }}'
     check_tool_environment:
-      JAVA_HOME: '/opt/jdk-{{ jdk_current_default_major_version }}'
+      JAVA_HOME: >-
+        {{ 'C:\tools\jdk-' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-' }}{{ jdk_current_default_major_version }}
 
-- name: Check Maven with current default JDK (environment variable, Windows)
-  when: ansible_facts['os_family'] == 'Windows'
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: mvn -v
-    check_tool_use_shell: true
-    check_tool_expected_output: '{{ maven_version }}'
-    check_tool_environment:
-      JAVA_HOME: 'C:\tools\jdk-{{ jdk_current_default_major_version }}'
-
-- name: Check Node.js Linux version (with negation check)
-  when: ansible_facts['os_family'] != 'Windows'
+- name: Check Node.js version (with negation check)
   ansible.builtin.include_role:
     name: check_tool
   vars:
     check_tool_command: node --version
-    check_tool_expected_output: '{{ nodejs_linux_version }}'
-    check_tool_forbidden_output:
-      - Please install a version by running one of the following
-
-- name: Check Node.js Windows version (with negation check)
-  when: ansible_facts['os_family'] == 'Windows'
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: node --version
-    check_tool_expected_output: '{{ nodejs_windows_version }}'
+    check_tool_expected_output: >-
+      {{ nodejs_windows_version if ansible_facts['os_family'] == 'Windows' else nodejs_linux_version }}
     check_tool_forbidden_output:
       - Please install a version by running one of the following
 
@@ -169,31 +182,25 @@
     name: check_tool
   vars:
     check_tool_command: playwright --version
+    check_tool_use_shell: '{{ ansible_facts["os_family"] == "Windows" }}'
     check_tool_expected_output: '{{ playwright_version }}'
 
-- name: Check playwright installed browsers
-  ansible.builtin.command: playwright install --list
-  register: playwright_browsers
-  changed_when: false
-  failed_when: >
-    playwright_browsers.rc != 0 or
-    'chromium_headless_shell' not in playwright_browsers.stdout or
-    'ffmpeg' not in playwright_browsers.stdout
-
-- name: Check python3 version on Linux
-  when: ansible_facts['os_family'] != 'Windows'
+- name: Check Playwright installed browsers
   ansible.builtin.include_role:
     name: check_tool
   vars:
-    check_tool_command: '{{ python3_executable_path }} --version'
-    check_tool_expected_output: '{{ python3_version }}'
+    check_tool_command: playwright install --list
+    check_tool_use_shell: '{{ ansible_facts["os_family"] == "Windows" }}'
+    check_tool_expected_outputs:
+      - chromium_headless_shell
+      - ffmpeg
 
-- name: Check python3 version on Windows
-  when: ansible_facts['os_family'] == 'Windows'
+- name: Check python3 version
   ansible.builtin.include_role:
     name: check_tool
   vars:
-    check_tool_command: python --version
+    check_tool_command: >-
+      {{ python if ansible_facts['os_family'] == 'Windows' else python3_executable_path }} --version
     check_tool_expected_output: '{{ python3_version }}'
 
 - name: Check Terraform version
@@ -218,16 +225,10 @@
     check_tool_command: yq --version
     check_tool_expected_output: '{{ yq_version }}'
 
-- name: Verify Java is absent from PATH (Linux)
-  when: ansible_facts['os_family'] != 'Windows'
-  ansible.builtin.command: command -v java
-  register: java_check
-  changed_when: false
-  failed_when: java_check.rc == 0
-
-- name: Verify Java is absent from Path (Windows)
-  when: ansible_facts['os_family'] == 'Windows'
-  ansible.windows.win_command: where.exe java
-  register: java_check
-  changed_when: false
-  failed_when: java_check.rc == 0
+- name: Verify Java is absent from PATH
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: >-
+      {{ 'where.exe java' if ansible_facts['os_family'] == 'Windows' else 'command -v java' }}
+    check_tool_expected_rc: 1

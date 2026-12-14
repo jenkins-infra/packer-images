@@ -77,42 +77,6 @@
     check_tool_command: helmfile --version
     check_tool_expected_output: '{{ helmfile_version }}'
 
-- name: Check JDK 8 version
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: /opt/jdk-8/bin/java -version
-    check_tool_expected_output: '{{ jdk8_version }}'
-    check_tool_expected_output_stream: stderr
-
-- name: Check JDK 11 version
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: /opt/jdk-11/bin/java --version
-    check_tool_expected_output: '{{ jdk11_version }}'
-
-- name: Check JDK 17 version
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: /opt/jdk-17/bin/java --version
-    check_tool_expected_output: '{{ jdk17_version }}'
-
-- name: Check JDK 21 version
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: /opt/jdk-21/bin/java --version
-    check_tool_expected_output: '{{ jdk21_version }}'
-
-- name: Check JDK 25 version
-  ansible.builtin.include_role:
-    name: check_tool
-  vars:
-    check_tool_command: /opt/jdk-25/bin/java --version
-    check_tool_expected_output: '{{ jdk25_version }}'
-
 - name: Check netlifydeploy
   ansible.builtin.include_role:
     name: check_tool
