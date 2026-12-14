@@ -233,5 +233,5 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ 'where.exe java' if ansible_facts['os_family'] == 'Windows' else 'command -v java' }}
+      {{ 'where.exe java' if ansible_facts['os_family'] == 'Windows' else 'which java' }}
     check_tool_expected_rc: 1
