@@ -79,7 +79,7 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ 'C:/tools/jdk-11/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-11/bin/' }}java -version
+      {{ 'C:/tools/jdk-11/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-11/bin/' }}java --version
     check_tool_expected_output: '{{ jdk11_version }}'
 
 - name: Check JDK 17 version
@@ -87,7 +87,7 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ 'C:/tools/jdk-17/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-17/bin/' }}java -version
+      {{ 'C:/tools/jdk-17/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-17/bin/' }}java --version
     check_tool_expected_output: '{{ jdk17_version }}'
 
 - name: Check JDK 21 version
@@ -95,7 +95,7 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ 'C:/tools/jdk-21/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-21/bin/' }}java -version
+      {{ 'C:/tools/jdk-21/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-21/bin/' }}java --version
     check_tool_expected_output: '{{ jdk21_version }}'
 
 - name: Check JDK 25 version
@@ -103,7 +103,7 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ 'C:/tools/jdk-25/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-25/bin/' }}java -version
+      {{ 'C:/tools/jdk-25/bin/' if ansible_facts['os_family'] == 'Windows' else '/opt/jdk-25/bin/' }}java --version
     check_tool_expected_output: '{{ jdk25_version }}'
 
 - name: Check jq version
