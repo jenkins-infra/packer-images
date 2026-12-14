@@ -203,7 +203,7 @@
     name: check_tool
   vars:
     check_tool_command: >-
-      {{ python if ansible_facts['os_family'] == 'Windows' else python3_executable_path }} --version
+      {{ 'python' if ansible_facts['os_family'] == 'Windows' else python3_executable_path }} --version
     check_tool_expected_output: '{{ python3_version }}'
 
 - name: Check Terraform version
