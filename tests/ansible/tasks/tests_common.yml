@@ -164,6 +164,22 @@
     check_tool_command: packer -v
     check_tool_expected_output: '{{ packer_version }}'
 
+- name: Check playwright version
+  ansible.builtin.include_role:
+    name: check_tool
+  vars:
+    check_tool_command: playwright --version
+    check_tool_expected_output: '{{ playwright_version }}'
+
+- name: Check playwright installed browsers
+  ansible.builtin.command: playwright install --list
+  register: playwright_browsers
+  changed_when: false
+  failed_when: >
+    playwright_browsers.rc != 0 or
+    'chromium_headless_shell' not in playwright_browsers.stdout or
+    'ffmpeg' not in playwright_browsers.stdout
+
 - name: Check python3 version on Linux
   when: ansible_facts['os_family'] != 'Windows'
   ansible.builtin.include_role:
