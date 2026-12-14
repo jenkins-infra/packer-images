@@ -43,11 +43,11 @@
     fail_msg: |-
       Unexpected result for '{{ check_tool_command }}':
         Expected rc: {{ check_tool_expected_rc }}
-        Actual rc:   {{ check_tool_result.rc }}
+        Actual rc:   {{ check_tool_result.rc | default('unknown') }}
         Expected output: {{ check_tool_expected_output | to_json }}
         Output stream:   {{ check_tool_expected_output_stream }}
-        stdout: {{ check_tool_result.stdout | to_json }}
-        stderr: {{ check_tool_result.stderr | to_json }}
+        stdout: {{ check_tool_result.stdout | default('No stdout') | to_json }}
+        stderr: {{ check_tool_result.stderr | default('No stderr') | to_json }}
 
 - name: Verify command output does not contain forbidden strings
   ansible.builtin.assert:
