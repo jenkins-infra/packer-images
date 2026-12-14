@@ -28,4 +28,4 @@ aws:
       arm64: ami-07b45131b6d42164e
   windows:
     "2025":
-      amd64: ami-01fbdd2ff770accbe
+      amd64: ami-0be45313ee18e2fc4
