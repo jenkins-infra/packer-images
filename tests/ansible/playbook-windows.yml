@@ -9,5 +9,8 @@
     - expected-versions.yml
 
   tasks:
+    - name: Import common tests
+      ansible.builtin.import_tasks: tasks/tests_common.yml
+
     - name: Import Windows tests
       ansible.builtin.import_tasks: tasks/tests_windows.yml
