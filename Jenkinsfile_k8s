@@ -11,15 +11,6 @@ if (env.BRANCH_IS_PRIMARY) {
 
 def lightweightMatrix = false
 
-if (env.CHANGE_ID) {
-  properties([
-    // Do not build concurrently on pull requests (to avoid Azure ARM issues with shared resources), and abort previous running build
-    disableConcurrentBuilds(abortPrevious: true)
-  ])
-
-  lightweightMatrix = true
-}
-
 def images = [
   [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'amd64'],
   [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'arm64'],
@@ -36,6 +27,109 @@ def images = [
   [provider: 'docker',     osTypeAndVersion: 'ubuntu-26.04', architecture: 'amd64'],
   [provider: 'docker',     osTypeAndVersion: 'ubuntu-26.04', architecture: 'arm64'],
 ]
+
+def selectedImages = images.collect { it }
+
+def agentTypes = []
+def agentTypeFamilies = [
+  'linux': ['ubuntu-22.04'],
+  'windows': ['windows-2025'],
+]
+def computeTypes = []
+def allPackerProviders = ['amazon-ebs', 'azure-arm', 'docker']
+
+stage('Determine images to build') {
+  echo "Available images: ${images.collect { "${it.osType}-${it.osVersion}/${it.provider}/${it.architecture}" }}"
+  // Conditional build depending on pull request labels
+  // If there is only one type of Windows version label, build only that one
+  // If there is more than one or "windows" label, build all Windows type
+  // If there is only one "ubuntu-*" or "linux" label, build only Ubuntu
+  // If there is none of these labels or a mix or Windows and Linux/Ubuntu labels, build all
+  if (!env.CHANGE_ID) {
+    agentTypes += agentTypeFamilies['linux']
+    agentTypes += agentTypeFamilies['windows']
+    computeTypes = allPackerProviders
+  } else {
+    properties([
+      // Do not build concurrently on pull requests (to avoid Azure ARM issues with shared resources), and abort previous running build
+      disableConcurrentBuilds(abortPrevious: true)
+    ])
+
+    lightweightMatrix = true
+    boolean noOSLabel = true
+    boolean noPackerProviderLabel = true
+    boolean hasUpdatecliLabel = false
+
+    echo "PR labels: ${pullRequest.labels.join(',')}"
+    pullRequest.labels.each {
+      if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
+        agentTypes.add(it)
+        noOSLabel = false
+      }
+      if (it == 'linux' || it == 'windows') {
+        agentTypes += agentTypeFamilies[it]
+        noOSLabel = false
+      }
+      if (it.startsWith('packer-')) {
+        final String packerProvider = it.minus('packer-')
+        if(allPackerProviders.contains(packerProvider)) {
+          computeTypes.add(packerProvider)
+          noPackerProviderLabel = false
+        }
+      }
+      if (it == 'updatecli') {
+        hasUpdatecliLabel = true
+      }
+    }
+
+    if (noOSLabel && noPackerProviderLabel) {
+      selectedImages = []
+      if (hasUpdatecliLabel) {
+        echo 'INFO: "updatecli" label only'
+        currentBuild.result = 'SUCCESS'
+        return
+      } else {
+        echo 'ERROR: At least one Operating System or Packer provider label required on pull requests'
+        currentBuild.result = 'UNSTABLE'
+        return
+      }
+    }
+
+    if (noOSLabel) {
+      echo 'INFO: no OS label found. Building all supported OSes.'
+      agentTypes += agentTypeFamilies['linux']
+      agentTypes += agentTypeFamilies['windows']
+    }
+
+    // Slightly different than OSes: if no provider is specified then we build them all
+    if (noPackerProviderLabel) {
+      echo 'INFO: no packer provider label found. Building all providers.'
+      computeTypes = allPackerProviders
+    }
+  }
+  selectedImages = images.findAll { image ->
+    agentTypes.contains(image.osType + '-' + image.osVersion) && computeTypes.contains(image.provider)
+  }
+
+  // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
+  if (env.CHANGE_ID && lightweightMatrix) {
+    echo 'Lightweight build to decrease cost'
+    selectedImages = selectedImages.findAll { image ->
+      image.osType != 'ubuntu' ||
+      !(image.provider == 'amazon-ebs' && image.architecture == 'arm64') &&
+      !(image.provider == 'azure-arm' && image.architecture == 'amd64')
+    }
+  }
+
+  echo "Requested OS: ${agentTypes}"
+  echo "Requested providers: ${computeTypes}"
+  echo "Selected images: ${selectedImages.collect { "${it.osType}-${it.osVersion}/${it.provider}/${it.architecture}" }}"
+
+  if (selectedImages.isEmpty()) {
+    error "No images match OS labels ${agentTypes} and provider labels ${computeTypes}"
+  }
+  echo "Images selected for this build: ${selectedImages.collect { getImageName(it) }}"
+}
 
 // Initialize the packer project by installing the plugins in $PACKER_HOME_DIR/ - ref. https://www.packer.io/docs/configure
 // This function must be called for each distinct agent but only one time (as plugins are OS and CPU specifics)
@@ -145,153 +239,71 @@ def publishDockerManifests(String agentType) {
   }
 }
 
-node('linux-arm64-docker') {
-  // The `ansible` provisioner runs ansible-playbook on the agent, and `packer validate`
-  // shells out to it too, so /usr/local/ansible-venv/bin has to be on the PATH.
-  withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
-    timeout(time: 150, unit: 'MINUTES') {
-      // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
-      def gitCommit = checkout(scm).GIT_COMMIT
+if (selectedImages.size() > 0) {
+  node('linux-arm64-docker') {
+    // The `ansible` provisioner runs ansible-playbook on the agent, and `packer validate`
+    // shells out to it too, so /usr/local/ansible-venv/bin has to be on the PATH.
+    withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
+      timeout(time: 150, unit: 'MINUTES') {
+        // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
+        def gitCommit = checkout(scm).GIT_COMMIT
 
-      // Conditional build depending on pull request labels
-      // If there is only one type of Windows version label, build only that one
-      // If there is more than one or "windows" label, build all Windows type
-      // If there is only one "ubuntu-*" or "linux" label, build only Ubuntu
-      // If there is none of these labels or a mix or Windows and Linux/Ubuntu labels, build all
-      def agentTypes = []
-      def agentTypeFamilies = [
-        'linux': ['ubuntu-22.04', 'ubuntu-26.04', 'ubuntu-26.04'],
-        'windows': ['windows-2025'],
-      ]
-      def computeTypes = []
-      def allPackerProviders = ['amazon-ebs', 'azure-arm', 'docker']
-
-      if (env.CHANGE_ID) {
-        boolean noOSLabel = true
-        boolean noPackerProviderLabel = true
-        boolean hasUpdatecliLabel = false
-
-        echo "PR labels: ${pullRequest.labels}"
-        pullRequest.labels.each {
-          if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
-            agentTypes.add(it)
-            noOSLabel = false
+        // Initialize Packer plugins on the default ARM64 agent.
+        withEnv(["DRYRUN=${env.BRANCH_IS_PRIMARY ? 'false' : 'true'}"]) {
+          stage('Packer Init') {
+            packerInitPlugins()
           }
-          if (it == 'linux' || it == 'windows') {
-            agentTypes += agentTypeFamilies[it]
-            noOSLabel = false
+        }
+
+        // Separate Docker images from cloud provider images
+        def cloudProviderImages = selectedImages.findAll {
+          it.provider != 'docker'
+        }
+        def dockerImages = selectedImages.findAll {
+          it.provider == 'docker'
+        }
+
+        def branches = [:]
+
+        cloudProviderImages.each { img ->
+          def image = img
+          branches[getImageName(image)] = {
+            buildImage(image, gitCommit)
           }
-          if (it.startsWith('packer-')) {
-            final String packerProvider = it.minus('packer-')
-            if(allPackerProviders.contains(packerProvider)) {
-              computeTypes.add(packerProvider)
-              noPackerProviderLabel = false
+        }
+
+        if (!dockerImages.isEmpty()) {
+          branches['Docker images and manifest'] = {
+            def dockerBranches = [:]
+
+            dockerImages.each { img ->
+              def image = img
+              dockerBranches[getImageName(image)] = {
+                buildImage(image, gitCommit)
+              }
             }
-          }
-          if (it == 'updatecli') {
-            hasUpdatecliLabel = true
-          }
-        }
-        if (noOSLabel) {
-          if (hasUpdatecliLabel) {
-            // Continue if there is an "updatecli" label but no OS one
-            echo 'INFO: "updatecli" label only'
-            return
-          } else {
-            // Mark the build as unstable and exit early if the pull request doesn't have any OS label
-            echo 'ERROR: At least one Operating System label required on pull requests'
-            currentBuild.result = 'UNSTABLE'
-            return
-          }
-        }
-        // Slightly different than OSes: if no provider is specified then we build them all
-        if(noPackerProviderLabel) {
-          echo 'INFO: no packer provider label found. Building all providers.'
-          computeTypes = allPackerProviders
-        }
-      } else {
-        agentTypes += agentTypeFamilies['linux']
-        agentTypes += agentTypeFamilies['windows']
-        computeTypes = allPackerProviders
-      }
-
-      def selectedImages = images.findAll { image ->
-        agentTypes.contains(image.osTypeAndVersion) && computeTypes.contains(image.provider)
-      }
-
-      // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
-      if (env.CHANGE_ID && lightweightMatrix) {
-        selectedImages = selectedImages.findAll { image ->
-          !image.osTypeAndVersion.startsWith('ubuntu') ||
-          !(image.provider == 'amazon-ebs' && image.architecture == 'arm64') &&
-          !(image.provider == 'azure-arm' && image.architecture == 'amd64')
-        }
-      }
-
-      echo "Available images: ${images.collect { "${it.osTypeAndVersion}/${it.provider}/${it.architecture}" }}"
-      echo "Requested OS: ${agentTypes}"
-      echo "Requested providers: ${computeTypes}"
-      echo "Selected images: ${selectedImages.collect { "${it.osTypeAndVersion}/${it.provider}/${it.architecture}" }}"
-
-      if (selectedImages.isEmpty()) {
-          error "No images match OS labels ${agentTypes} and provider labels ${computeTypes}"
-      }
-
-      echo "Images selected for this build: ${selectedImages.collect { getImageName(it) }}"
-
-      // Initialize Packer plugins on the default ARM64 agent.
-      withEnv(["DRYRUN=${env.BRANCH_IS_PRIMARY ? 'false' : 'true'}"]) {
-        stage('Packer Init') {
-          packerInitPlugins()
-        }
-      }
-
-      // Separate Docker images from cloud provider images
-      def cloudProviderImages = selectedImages.findAll {
-        it.provider != 'docker'
-      }
-      def dockerImages = selectedImages.findAll {
-        it.provider == 'docker'
-      }
-
-      def branches = [:]
-
-      cloudProviderImages.each { img ->
-        def image = img
-        branches[getImageName(image)] = {
-          buildImage(image, gitCommit)
-        }
-      }
-
-      if (!dockerImages.isEmpty()) {
-        branches['Docker images and manifest'] = {
-          def dockerBranches = [:]
-
-          dockerImages.each { img ->
-            def image = img
-            dockerBranches[getImageName(image)] = {
-              buildImage(image, gitCommit)
-            }
-          }
-          parallel dockerBranches
-          if (env.TAG_NAME) {
-            def dockerImagesByAgentType = dockerImages.groupBy { it.osTypeAndVersion }
-            dockerImagesByAgentType.each { agentType, agentImages ->
-              if (agentImages.collect { it.architecture }.containsAll(['amd64', 'arm64'])) {
-                publishDockerManifests(agentType)
-              } else {
-                echo "Not publishing manifest for ${agentType}: both architectures are required"
+            parallel dockerBranches
+            if (env.TAG_NAME) {
+              def dockerImagesByAgentType = dockerImages.groupBy {
+                "${it.osType}-${it.osVersion}"
+              }
+              dockerImagesByAgentType.each { agentType, agentImages ->
+                if (agentImages.collect { it.architecture }.containsAll(['amd64', 'arm64'])) {
+                  publishDockerManifests(agentType)
+                } else {
+                  echo "Not publishing manifest for ${agentType}: both architectures are required"
+                }
               }
             }
           }
         }
-      }
 
-      parallel branches
+        parallel branches
 
-      if (env.TAG_NAME) {
-        stage('Publish Build Status Report') {
-          publishBuildStatusReport()
+        if (env.TAG_NAME) {
+          stage('Publish Build Status Report') {
+            publishBuildStatusReport()
+          }
         }
       }
     }
