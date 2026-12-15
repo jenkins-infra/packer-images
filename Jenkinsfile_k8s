@@ -270,7 +270,7 @@ if (selectedImages.size() > 0) {
 
         cloudProviderImages.each { img ->
           def image = img
-          branches[getImageName(image)] = {
+          branches["Cloud provider ${getImageName(image)}"] = {
             buildImage(image, gitCommit)
           }
         }
@@ -281,21 +281,17 @@ if (selectedImages.size() > 0) {
 
             dockerImages.each { img ->
               def image = img
-              dockerBranches[getImageName(image)] = {
+              dockerBranches["Docker ${getImageName(image)}"] = {
                 buildImage(image, gitCommit)
               }
             }
             parallel dockerBranches
-            if (env.TAG_NAME) {
-              def dockerImagesByAgentType = dockerImages.groupBy {
-                "${it.osType}-${it.osVersion}"
-              }
-              dockerImagesByAgentType.each { agentType, agentImages ->
-                if (agentImages.collect { it.architecture }.containsAll(['amd64', 'arm64'])) {
-                  publishDockerManifests(agentType)
-                } else {
-                  echo "Not publishing manifest for ${agentType}: both architectures are required"
-                }
+
+            stage('Manifests') {
+              if (env.TAG_NAME) {
+                publishDockerManifests(agentType)
+              } else {
+                echo 'No manifest as no tag'
               }
             }
           }
