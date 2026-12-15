@@ -34,8 +34,6 @@ groupname=jenkins
 groupid=1001
 install_dir=/usr/local/bin
 asdf_install_dir="${userhome}/.asdf"
-launchable_venv_dir="/usr/local/launchable"
-ansible_venv_dir="/usr/local/ansible-venv"
 
 ## This function checks a list of commands are working, and exits with code 1 if not
 function check_commands() {
@@ -92,11 +90,6 @@ function clean_apt() {
   ## Ensure the machine is up-to-date
   apt-get update --quiet
   apt-get upgrade -y
-}
-
-function install_ssh_requirements() {
-  apt-get update --quiet
-  apt-get install --yes --no-install-recommends openssh-client
 }
 
 ## Ensure that there is a user named "jenkins" created and configured
@@ -207,64 +200,6 @@ function install_golang(){
 
 ## setup qemu
 
-## Install Python 3
-function install_python() {
-  apt-get update --quiet
-  # python3-* required for python installed from Ubunbu/debian package
-  # TODO: check if we can use molecule in jenkinsci/packaging without (most of) them
-  apt-get install --yes --no-install-recommends \
-	python3 \
-	python3-docker \
-    python3-pip \
-    python3-venv \
-    python3-wheel \
-	build-essential gdb lcov pkg-config \
-	libbz2-dev libffi-dev libgdbm-dev libgdbm-compat-dev liblzma-dev \
-	libncurses5-dev libreadline6-dev libsqlite3-dev libssl-dev \
-	lzma tk-dev uuid-dev zlib1g-dev libmpdec-dev libzstd-dev \
-	inetutils-inetd
-
-  python3 -m pip install --no-cache-dir pip --upgrade
-  mkdir python-src
-  python3_source_download_url="https://www.python.org/ftp/python/${PYTHON3_VERSION}/Python-${PYTHON3_VERSION}.tgz"
-  curl --fail --silent --show-error "${python3_source_download_url}" --output python-src.tgz
-  tar xzf python-src.tgz --strip-components=1 -C python-src
-  cd python-src
-  ./configure
-  make
-  # "altinstall" instead of "install" to avoid simlink of /usr/local/bin/python3.nn to /usr/local/bin/
-  make altinstall
-  cd ..
-  # cleanup
-  rm -rf python-src python-src.tgz
-  apt-get remove --purge --yes \
-	build-essential gdb lcov pkg-config \
-	libbz2-dev libffi-dev libgdbm-dev libgdbm-compat-dev liblzma-dev \
-	libncurses5-dev libreadline6-dev libsqlite3-dev libssl-dev \
-	lzma tk-dev uuid-dev zlib1g-dev libmpdec-dev libzstd-dev \
-	inetutils-inetd
-}
-
-## install the jdks major versions for the current os and platform
-function install_jdks(){
-  # Ensure the Adoptium GPG key is loaded as a preliminary
-  GNUPGHOME="$(mktemp -d)"
-  export GNUPGHOME
-  gpg --batch --import /tmp/gpg-keys/adoptium.gpg
-  for major_jdk_version in ${JDKS}; do
-    echo "jdk to install : ${major_jdk_version}"
-    installer_url_var="JDK${major_jdk_version}_INSTALLER_URL"
-    installer_url="${!installer_url_var}" # Indirection (e.g. resolve the referenced variable)
-    temp_archive="$(mktemp)"
-    installation_dir="/opt/jdk-${major_jdk_version}"
-    curl --fail --silent --show-error --location --output "${temp_archive}" "${installer_url}"
-    curl --fail --silent --show-error --location --output "${temp_archive}.sig" "${installer_url}.sig"
-    gpg --batch --verify "${temp_archive}.sig" "${temp_archive}"
-    mkdir -p "${installation_dir}"
-    tar --extract --file="${temp_archive}" --directory="${installation_dir}" --strip-components=1
-  done
-}
-
 ## Ensure that`helm` and its plugins are installed
 function install_helm(){
   curl --fail --silent --location --show-error \
@@ -294,22 +229,6 @@ function install_ruby() {
 }
 
 
-# https://docs.aws.amazon.com/cli/latest/userguide/getting-started-version.html
-function install_awscli() {
-  local archive_path download_url
-  archive_path=/tmp/awscli.zip
-  download_url="https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWSCLI_VERSION}.zip"
-  if test "${ARCHITECTURE}" == "arm64"
-  then
-    download_url="https://awscli.amazonaws.com/awscli-exe-linux-aarch64-${AWSCLI_VERSION}.zip"
-  fi
-  curl --silent --location --show-error "${download_url}" --output "${archive_path}"
-  unzip "${archive_path}" -d /tmp
-  bash /tmp/aws/install
-  rm -rf /tmp/aws*
-}
-
-
 function install_playwright() {
   source /etc/environment
 
@@ -331,25 +250,6 @@ function install_playwright() {
   /usr/local/bin/chromium --version
 }
 
-## Install Launchable with python3 in its own virtual environment
-function install_launchable() {
-  python3 -m venv "${launchable_venv_dir}"
-  "${launchable_venv_dir}"/bin/pip --require-virtualenv --no-cache-dir install setuptools wheel
-  "${launchable_venv_dir}"/bin/pip --require-virtualenv --no-cache-dir install launchable=="${LAUNCHABLE_VERSION}"
-  # Symlink to a folder in the PATH
-  ln -s "${launchable_venv_dir}/bin/launchable" /usr/local/bin/launchable
-}
-
-## Ensure ansible is installed
-function install_ansible() {
-  "python${PYTHON3_VERSION%.*}" -m venv "${ansible_venv_dir}"
-  . "${ansible_venv_dir}"/bin/activate
-  pip --require-virtualenv --no-cache-dir install ansible-core=="${ANSIBLE_CORE_VERSION}"
-  pip --require-virtualenv --no-cache-dir install pywinrm=="${PYWINRM_VERSION}"
-  ansible-galaxy collection install --collections-path /usr/share/ansible/collections ansible.windows:"${ANSIBLE_WINDOWS_VERSION}"
-  deactivate
-}
-
 ## Ensure that the VM is cleaned up of provision artifacts
 function cleanup() {
   export HISTSIZE=0
@@ -365,18 +265,12 @@ function main() {
   set_locale # Define the locale
   clean_apt
   setuser # Define user Jenkins before all (to allow installing stuff in its home dir)
-  install_ssh_requirements # Ensure that OpenSSH CLI and SSH agent are installed
   install_asdf # Before all the others but after the jenkins home is created
   install_docker # needed by the pipeline
-  install_jdks # needed by the pipeline
-  install_python
-  install_ansible
   install_golang
   install_ruby "${RUBY_PUPPET_VERSION}"
   install_ruby "${RUBY_VERSION}"
-  install_awscli
   install_playwright
-  install_launchable
   install_helm
 
   echo "== Installed packages:"

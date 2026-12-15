@@ -1,0 +1,8 @@
+---
+ansible_venv_dir: /usr/local/ansible-venv
+# Where ansible looks for collections without being told, which is why the shell
+# script passed this exact path to ansible-galaxy.
+ansible_collections_dir: /usr/share/ansible/collections
+# Major.minor of python3_version, matching the altinstall binary name. Repeated here
+# because role defaults are not shared between roles.
+python3_short_version: "{{ python3_version.split('.')[:2] | join('.') }}"

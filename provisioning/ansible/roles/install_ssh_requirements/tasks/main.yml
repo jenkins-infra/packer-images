@@ -1,0 +1,7 @@
+---
+- name: Install the OpenSSH client
+  ansible.builtin.apt:
+    name: openssh-client
+    state: present
+    install_recommends: false
+    update_cache: true

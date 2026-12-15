@@ -1,0 +1,63 @@
+---
+# The JDK installer URLs stay in jdks-infos.yaml at the repository root, which is
+# what updatecli bumps. The Packer Ansible provisioner runs on the machine holding
+# the repository, so the playbook can read that file directly rather than having the
+# URLs forwarded as environment variables.
+- name: Load the JDK installer URLs
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../../jdks-infos.yaml"
+    name: jdks_infos
+
+- name: Select the JDKs for this distribution and architecture
+  ansible.builtin.set_fact:
+    jdks_wanted: "{{ jdks_infos[ansible_facts['distribution'] | lower][debian_architecture] | dict2items }}"
+
+- name: Check which JDKs are already installed
+  ansible.builtin.stat:
+    path: /opt/jdk-{{ item.key | replace('jdk', '') }}/bin/java
+  register: jdks_installed
+  loop: "{{ jdks_wanted }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# Gated on a JDK actually being missing. The temporary directory is new on every play,
+# so without this the key would be recopied and the directory removed again each time
+# and the role would never settle at changed=0 on an image that is already correct.
+- name: Install the missing JDKs
+  when: jdks_installed.results | rejectattr('stat.exists') | list | length > 0
+  block:
+    - name: Create a temporary directory for the JDK downloads
+      ansible.builtin.tempfile:
+        state: directory
+        path: /tmp
+      register: jdks_temp_dir
+
+    # The key travels with the role, so nothing needs uploading to /tmp/gpg-keys.
+    - name: Copy the Adoptium release key
+      ansible.builtin.copy:
+        src: adoptium.gpg
+        dest: "{{ jdks_temp_dir.path }}/adoptium.gpg"
+        mode: "0644"
+
+    - name: Import the Adoptium release key
+      ansible.builtin.command:
+        cmd: gpg --batch --import {{ jdks_temp_dir.path }}/adoptium.gpg
+      environment:
+        GNUPGHOME: "{{ jdks_temp_dir.path }}"
+      changed_when: false
+
+    - name: Install each JDK
+      ansible.builtin.include_tasks: install_jdk.yml
+      loop: "{{ jdks_wanted }}"
+      loop_control:
+        loop_var: jdk
+        label: "{{ jdk.key }}"
+
+    # Deliberately not removed here. Importing the key starts a gpg-agent inside
+    # GNUPGHOME, which keeps four sockets there (S.gpg-agent and friends). The file
+    # module deletes with shutil.rmtree, which walks the directory and then unlinks, so
+    # a socket the agent retires in between makes it fail with ENOENT on, for example,
+    # S.gpg-agent.ssh. It is a race, which is why it only showed up on the fast docker
+    # build. The shell function did not remove its mktemp GNUPGHOME either: cleanup()
+    # in ubuntu-provision.sh ends the build with `rm -rf /tmp/*`, which tolerates files
+    # vanishing underneath it. That still runs after this role, hence path: /tmp above.

@@ -1,0 +1,26 @@
+---
+# Built on the from-source python, matching the shell script, which used
+# python<major>.<minor> rather than the distribution python3.
+- name: Install ansible-core in its own virtual environment
+  ansible.builtin.pip:
+    name: ansible-core=={{ ansible_core_version }}
+    virtualenv: "{{ ansible_venv_dir }}"
+    virtualenv_command: python{{ python3_short_version }} -m venv
+    extra_args: --require-virtualenv --no-cache-dir
+
+- name: Install pywinrm in the same virtual environment
+  ansible.builtin.pip:
+    name: pywinrm=={{ pywinrm_version }}
+    virtualenv: "{{ ansible_venv_dir }}"
+    extra_args: --require-virtualenv --no-cache-dir
+
+# Run through the virtual environment's own ansible-galaxy, which is the one the shell
+# script used once it had activated it. The collection path is deliberately outside the
+# virtual environment, so the Windows builds reading the default location still find it.
+- name: Install the ansible.windows collection
+  ansible.builtin.command:
+    cmd: >-
+      {{ ansible_venv_dir }}/bin/ansible-galaxy collection install
+      --collections-path {{ ansible_collections_dir }}
+      ansible.windows:{{ ansible_windows_version }}
+    creates: "{{ ansible_collections_dir }}/ansible_collections/ansible/windows"
