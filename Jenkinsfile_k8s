@@ -11,6 +11,15 @@ if (env.BRANCH_IS_PRIMARY) {
 
 def lightweightMatrix = false
 
+if (env.CHANGE_ID) {
+  properties([
+    // Do not build concurrently on pull requests (to avoid Azure ARM issues with shared resources), and abort previous running build
+    disableConcurrentBuilds(abortPrevious: true)
+  ])
+
+  lightweightMatrix = true
+}
+
 def images = [
   [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'amd64'],
   [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'arm64'],
@@ -50,12 +59,6 @@ stage('Determine images to build') {
     agentTypes += agentTypeFamilies['windows']
     computeTypes = allPackerProviders
   } else {
-    properties([
-      // Do not build concurrently on pull requests (to avoid Azure ARM issues with shared resources), and abort previous running build
-      disableConcurrentBuilds(abortPrevious: true)
-    ])
-
-    lightweightMatrix = true
     boolean noOSLabel = true
     boolean noPackerProviderLabel = true
     boolean hasUpdatecliLabel = false
