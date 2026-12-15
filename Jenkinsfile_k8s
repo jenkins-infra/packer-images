@@ -21,117 +21,33 @@ if (env.CHANGE_ID) {
 }
 
 def images = [
-  [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'amazon-ebs', osTypeAndVersion: 'ubuntu-26.04', architecture: 'arm64'],
-  [provider: 'amazon-ebs', osTypeAndVersion: 'windows-2025', architecture: 'amd64'],
-  [provider: 'azure-arm',  osTypeAndVersion: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'azure-arm',  osTypeAndVersion: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'azure-arm',  osTypeAndVersion: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'azure-arm',  osTypeAndVersion: 'ubuntu-26.04', architecture: 'arm64'],
-  [provider: 'azure-arm',  osTypeAndVersion: 'windows-2025', architecture: 'amd64'],
-  [provider: 'docker',     osTypeAndVersion: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'docker',     osTypeAndVersion: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'docker',     osTypeAndVersion: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'docker',     osTypeAndVersion: 'ubuntu-26.04', architecture: 'arm64'],
+  [provider: 'amazon-ebs', agentType: 'ubuntu-22.04', architecture: 'amd64'],
+  [provider: 'amazon-ebs', agentType: 'ubuntu-22.04', architecture: 'arm64'],
+  [provider: 'amazon-ebs', agentType: 'ubuntu-26.04', architecture: 'amd64'],
+  [provider: 'amazon-ebs', agentType: 'ubuntu-26.04', architecture: 'arm64'],
+  [provider: 'amazon-ebs', agentType: 'windows-2025', architecture: 'amd64'],
+  [provider: 'azure-arm',  agentType: 'ubuntu-22.04', architecture: 'amd64'],
+  [provider: 'azure-arm',  agentType: 'ubuntu-22.04', architecture: 'arm64'],
+  [provider: 'azure-arm',  agentType: 'ubuntu-26.04', architecture: 'amd64'],
+  [provider: 'azure-arm',  agentType: 'ubuntu-26.04', architecture: 'arm64'],
+  [provider: 'azure-arm',  agentType: 'windows-2025', architecture: 'amd64'],
+  [provider: 'docker',     agentType: 'ubuntu-22.04', architecture: 'amd64'],
+  [provider: 'docker',     agentType: 'ubuntu-22.04', architecture: 'arm64'],
+  [provider: 'docker',     agentType: 'ubuntu-26.04', architecture: 'amd64'],
+  [provider: 'docker',     agentType: 'ubuntu-26.04', architecture: 'arm64'],
 ]
 
-def selectedImages = images.collect { it }
-
-def agentTypes = []
 def agentTypeFamilies = [
-  'linux': ['ubuntu-22.04'],
+  'linux': ['ubuntu-22.04', 'ubuntu-26.04'],
   'windows': ['windows-2025'],
 ]
-def computeTypes = []
 def allPackerProviders = ['amazon-ebs', 'azure-arm', 'docker']
 
-stage('Determine images to build') {
-  echo "Available images: ${images.collect { "${it.osType}-${it.osVersion}/${it.provider}/${it.architecture}" }}"
-  // Conditional build depending on pull request labels
-  // If there is only one type of Windows version label, build only that one
-  // If there is more than one or "windows" label, build all Windows type
-  // If there is only one "ubuntu-*" or "linux" label, build only Ubuntu
-  // If there is none of these labels or a mix or Windows and Linux/Ubuntu labels, build all
-  if (!env.CHANGE_ID) {
-    agentTypes += agentTypeFamilies['linux']
-    agentTypes += agentTypeFamilies['windows']
-    computeTypes = allPackerProviders
-  } else {
-    boolean noOSLabel = true
-    boolean noPackerProviderLabel = true
-    boolean hasUpdatecliLabel = false
+def imagesToBuild = [:]
 
-    echo "PR labels: ${pullRequest.labels.join(',')}"
-    pullRequest.labels.each {
-      if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
-        agentTypes.add(it)
-        noOSLabel = false
-      }
-      if (it == 'linux' || it == 'windows') {
-        agentTypes += agentTypeFamilies[it]
-        noOSLabel = false
-      }
-      if (it.startsWith('packer-')) {
-        final String packerProvider = it.minus('packer-')
-        if(allPackerProviders.contains(packerProvider)) {
-          computeTypes.add(packerProvider)
-          noPackerProviderLabel = false
-        }
-      }
-      if (it == 'updatecli') {
-        hasUpdatecliLabel = true
-      }
-    }
-
-    if (noOSLabel && noPackerProviderLabel) {
-      selectedImages = []
-      if (hasUpdatecliLabel) {
-        echo 'INFO: "updatecli" label only'
-        currentBuild.result = 'SUCCESS'
-        return
-      } else {
-        echo 'ERROR: At least one Operating System or Packer provider label required on pull requests'
-        currentBuild.result = 'UNSTABLE'
-        return
-      }
-    }
-
-    if (noOSLabel) {
-      echo 'INFO: no OS label found. Building all supported OSes.'
-      agentTypes += agentTypeFamilies['linux']
-      agentTypes += agentTypeFamilies['windows']
-    }
-
-    // Slightly different than OSes: if no provider is specified then we build them all
-    if (noPackerProviderLabel) {
-      echo 'INFO: no packer provider label found. Building all providers.'
-      computeTypes = allPackerProviders
-    }
-  }
-  selectedImages = images.findAll { image ->
-    agentTypes.contains(image.osType + '-' + image.osVersion) && computeTypes.contains(image.provider)
-  }
-
-  // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
-  if (env.CHANGE_ID && lightweightMatrix) {
-    echo 'Lightweight build to decrease cost'
-    selectedImages = selectedImages.findAll { image ->
-      image.osType != 'ubuntu' ||
-      !(image.provider == 'amazon-ebs' && image.architecture == 'arm64') &&
-      !(image.provider == 'azure-arm' && image.architecture == 'amd64')
-    }
-  }
-
-  echo "Requested OS: ${agentTypes}"
-  echo "Requested providers: ${computeTypes}"
-  echo "Selected images: ${selectedImages.collect { "${it.osType}-${it.osVersion}/${it.provider}/${it.architecture}" }}"
-
-  if (selectedImages.isEmpty()) {
-    error "No images match OS labels ${agentTypes} and provider labels ${computeTypes}"
-  }
-  echo "Images selected for this build: ${selectedImages.collect { getImageName(it) }}"
+// Return an image as a string
+def getImageName(Map image) {
+  return "${image.provider}-${image.agentType}-${image.architecture}"
 }
 
 // Initialize the packer project by installing the plugins in $PACKER_HOME_DIR/ - ref. https://www.packer.io/docs/configure
@@ -148,16 +64,18 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String computeType, String architecture, Closure body) {
+def withPackerNode(String provider, String architecture, Closure body) {
   // Build AMD64 Docker images on a native machine (faster than using the local qemu)
-  if (computeType == 'docker' && architecture == 'amd64') {
+  if (provider == 'docker' && architecture == 'amd64') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
         checkout scm
 
         // New agent means new packer project to initialize (plugins)
-        packerInitPlugins()
+        stage('Packer Init') {
+          packerInitPlugins()
+        }
 
         return body.call()
       }
@@ -168,14 +86,10 @@ def withPackerNode(String computeType, String architecture, Closure body) {
   }
 }
 
-def getImageName(Map image) {
-  return "${image.provider}-${image.osTypeAndVersion}-${image.architecture}"
-}
-
-def buildImage(Map image, String gitCommit) {
+def buildAndPublish(Map image, String gitCommit) {
   final String provider = image.provider
-  final String osType = image.osTypeAndVersion.split('-')[0]
-  final String osVersion = image.osTypeAndVersion.split('-')[1]
+  final String osType = image.agentType.split('-')[0]
+  final String osVersion = image.agentType.split('-')[1]
   final String architecture = image.architecture
 
   withEnv([
@@ -201,19 +115,25 @@ def buildImage(Map image, String gitCommit) {
       withChecks(getImageName(image)) {
         withPackerNode(provider, architecture) {
           // Validate template (for all elements)
-          sh 'packer validate ./'
+          stage('Packer validate') {
+            sh 'packer validate ./'
+          }
 
           // Execute build only for this matrix cell's setup
           retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
-            sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
-          }
+            stage('Packer build') {
+              sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
+            }
 
-          // if docker and building a tag, push to dockerhub from inside the node
-          // else we would loose the docker image
-          if (provider == 'docker' && env.TAG_NAME) {
-            stage('Publish all tags for Docker image') {
-              infra.withContainerRegistry {
-                sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
+            // if docker and building a tag, push to dockerhub from inside the node
+            // else we would loose the docker image
+            if (provider == 'docker' && env.TAG_NAME) {
+              stage('Publish all tags for Docker image') {
+                infra.withContainerRegistry {
+                  // adding manually a cpu architecture tag to the docker image
+                  sh 'docker tag "jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}:latest" "jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}:${PKR_VAR_architecture}"'
+                  sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
+                }
               }
             }
           }
@@ -224,25 +144,93 @@ def buildImage(Map image, String gitCommit) {
   }
 }
 
-def publishDockerManifests(String agentType) {
-  withEnv(["agent_type=${agentType}"]) {
-    infra.withContainerRegistry {
-      sh 'docker manifest create \
-          jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-          --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-          --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-      sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
+if (!env.CHANGE_ID) {
+  imagesToBuild = images.collect { it }
+} else {
+  stage('Determine images to build') {
+    // Conditional build depending on pull request labels
+    // If there is only one type of Windows version label, build only that one
+    // If there is more than one or "windows" label, build all Windows type
+    // If there is only one "ubuntu-*" or "linux" label, build only Ubuntu
+    // If there is none of these labels or a mix or Windows and Linux/Ubuntu labels, build all
+    boolean noOSLabel = true
+    boolean noPackerProviderLabel = true
+    boolean hasUpdatecliLabel = false
 
-      sh 'docker manifest create \
-          jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-          --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-          --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-      sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
+    String[] agentTypesToBuild = []
+    String[] providersToBuild = []
+
+    echo "PR labels: ${pullRequest.labels.join(',')}"
+    pullRequest.labels.each {
+      if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
+        agentTypesToBuild.add(it)
+        noOSLabel = false
+      }
+      if (it == 'linux' || it == 'windows') {
+        agentTypesToBuild += agentTypeFamilies[it]
+        noOSLabel = false
+      }
+      if (it.startsWith('packer-')) {
+        final String packerProvider = it.minus('packer-')
+        if(allPackerProviders.contains(packerProvider)) {
+          providersToBuild.add(packerProvider)
+          noPackerProviderLabel = false
+        }
+      }
+      if (it == 'updatecli') {
+        hasUpdatecliLabel = true
+      }
     }
+
+    if (noOSLabel && noPackerProviderLabel) {
+      imagesToBuild = []
+      if (hasUpdatecliLabel) {
+        echo 'INFO: "updatecli" label only'
+        currentBuild.result = 'SUCCESS'
+        return
+      } else {
+        echo 'ERROR: At least one Operating System or Packer provider label required on pull requests'
+        currentBuild.result = 'UNSTABLE'
+        return
+      }
+    }
+
+    if (noOSLabel) {
+      echo 'INFO: no OS label found. Building all supported OSes.'
+      agentTypesToBuild += agentTypeFamilies['linux']
+      agentTypesToBuild += agentTypeFamilies['windows']
+    }
+
+    // Slightly different than OSes: if no provider is specified then we build them all
+    if (noPackerProviderLabel) {
+      echo 'INFO: no packer provider label found. Building all providers.'
+      providersToBuild = allPackerProviders
+    }
+
+    imagesToBuild = images.findAll { image ->
+      agentTypesToBuild.contains(image.agentType) && providersToBuild.contains(image.provider)
+    }
+
+    // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
+    if (env.CHANGE_ID && lightweightMatrix) {
+      echo 'Lightweight build to decrease cost'
+      imagesToBuild = imagesToBuild.findAll { image ->
+        !image.agentType.startsWith('ubuntu') ||
+        !(image.provider == 'amazon-ebs' && image.architecture == 'arm64') &&
+        !(image.provider == 'azure-arm' && image.architecture == 'amd64')
+      }
+    }
+
+    echo "Agent types to build: ${agentTypesToBuild}"
+    echo "Providers to build: ${providersToBuild}"
+    if (imagesToBuild.isEmpty()) {
+      error "No images match OS labels ${agentTypesToBuild} and provider labels ${providersToBuild}"
+    }
+    echo "Resulting images to build: ${imagesToBuild.collect { getImageName(it) }}"
   }
 }
 
-if (selectedImages.size() > 0) {
+if (imagesToBuild) {
   node('linux-arm64-docker') {
     // The `ansible` provisioner runs ansible-playbook on the agent, and `packer validate`
     // shells out to it too, so /usr/local/ansible-venv/bin has to be on the PATH.
@@ -258,46 +246,64 @@ if (selectedImages.size() > 0) {
           }
         }
 
-        // Separate Docker images from cloud provider images
-        def cloudProviderImages = selectedImages.findAll {
-          it.provider != 'docker'
-        }
-        def dockerImages = selectedImages.findAll {
-          it.provider == 'docker'
-        }
+        def allOuterBranches = [:]
 
-        def branches = [:]
+        // Separate Docker images from cloud provider images
+        def cloudProviderImages = imagesToBuild.findAll { it.provider != 'docker' }
+        def dockerImages = imagesToBuild.findAll { it.provider == 'docker' }
 
         cloudProviderImages.each { img ->
           def image = img
-          branches["Cloud provider ${getImageName(image)}"] = {
-            buildImage(image, gitCommit)
+          allOuterBranches["cloud ${getImageName(image)}"] = {
+            buildAndPublish(image, gitCommit)
           }
         }
 
         if (!dockerImages.isEmpty()) {
-          branches['Docker images and manifest'] = {
-            def dockerBranches = [:]
+          allOuterBranches['docker(s)'] = {
+            def dockerInnerBranches = [:]
 
             dockerImages.each { img ->
               def image = img
-              dockerBranches["Docker ${getImageName(image)}"] = {
-                buildImage(image, gitCommit)
+              dockerInnerBranches["docker ${getImageName(image)}"] = {
+                buildAndPublish(image, gitCommit)
               }
             }
-            parallel dockerBranches
 
-            stage('Manifests') {
-              if (env.TAG_NAME) {
-                publishDockerManifests(agentType)
-              } else {
-                echo 'No manifest as no tag'
+            stage('Build dockers') {
+              parallel dockerInnerBranches
+            }
+
+            stage('Manifests publication') {
+              if (!env.TAG_NAME) {
+                echo 'No tag: no manifest'
+                return
+              }
+              dockerImages.groupBy { it.agentType }.each { anAgentType ->
+                String agentType = anAgentType
+                withEnv(["agent_type=${agentType}"]) {
+                  infra.withContainerRegistry {
+                    sh 'docker manifest create \
+                        jenkinsciinfra/jenkins-agent-${agent_type}:latest \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
+                    sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
+
+                    sh 'docker manifest create \
+                        jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
+                    sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
+                  }
+                }
               }
             }
           }
         }
 
-        parallel branches
+        stage('Build all') {
+          parallel allOuterBranches
+        }
 
         if (env.TAG_NAME) {
           stage('Publish Build Status Report') {
