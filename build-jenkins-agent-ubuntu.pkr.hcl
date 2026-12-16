@@ -95,6 +95,6 @@ build {
     only = ["docker.ubuntu"]
     # TODO specify architecture in image name with local.image_name
     repository = format("%s/jenkins-agent-%s-%s", var.docker_namespace, var.agent_os_type, var.agent_os_version)
-    tags       = [var.image_version, "latest"]
+    tags       = [var.image_version, "latest", var.architecture]
   }
 }
