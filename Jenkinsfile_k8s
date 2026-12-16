@@ -21,20 +21,20 @@ if (env.CHANGE_ID) {
 }
 
 def images = [
-  [provider: 'amazon-ebs', agentType: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'amazon-ebs', agentType: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'amazon-ebs', agentType: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'amazon-ebs', agentType: 'ubuntu-26.04', architecture: 'arm64'],
-  [provider: 'amazon-ebs', agentType: 'windows-2025', architecture: 'amd64'],
-  [provider: 'azure-arm',  agentType: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'azure-arm',  agentType: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'azure-arm',  agentType: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'azure-arm',  agentType: 'ubuntu-26.04', architecture: 'arm64'],
-  [provider: 'azure-arm',  agentType: 'windows-2025', architecture: 'amd64'],
-  [provider: 'docker',     agentType: 'ubuntu-22.04', architecture: 'amd64'],
-  [provider: 'docker',     agentType: 'ubuntu-22.04', architecture: 'arm64'],
-  [provider: 'docker',     agentType: 'ubuntu-26.04', architecture: 'amd64'],
-  [provider: 'docker',     agentType: 'ubuntu-26.04', architecture: 'arm64'],
+  'amazon-ebs_ubuntu-22.04_amd64',
+  'amazon-ebs_ubuntu-22.04_arm64',
+  'amazon-ebs_ubuntu-26.04_amd64',
+  'amazon-ebs_ubuntu-26.04_arm64',
+  'amazon-ebs_windows-2025_amd64',
+  'azure-arm_ubuntu-22.04_amd64',
+  'azure-arm_ubuntu-22.04_arm64',
+  'azure-arm_ubuntu-26.04_amd64',
+  'azure-arm_ubuntu-26.04_arm64',
+  'azure-arm_windows-2025_amd64',
+  'docker_ubuntu-22.04_amd64',
+  'docker_ubuntu-22.04_arm64',
+  'docker_ubuntu-26.04_amd64',
+  'docker_ubuntu-26.04_arm64',
 ]
 
 def agentTypeFamilies = [
@@ -43,12 +43,11 @@ def agentTypeFamilies = [
 ]
 def allPackerProviders = ['amazon-ebs', 'azure-arm', 'docker']
 
-def imagesToBuild = [:]
+def imagesToBuild = []
 
-// Return an image as a string
-def getImageName(Map image) {
-  return "${image.provider}-${image.agentType}-${image.architecture}"
-}
+String getProvider(String image) { image.tokenize('_')[0] }
+String getAgentType(String image) { image.tokenize('_')[1] }
+String getArchitecture(String image) { image.tokenize('_')[2] }
 
 // Initialize the packer project by installing the plugins in $PACKER_HOME_DIR/ - ref. https://www.packer.io/docs/configure
 // This function must be called for each distinct agent but only one time (as plugins are OS and CPU specifics)
@@ -86,11 +85,11 @@ def withPackerNode(String provider, String architecture, Closure body) {
   }
 }
 
-def buildAndPublish(Map image, String gitCommit) {
-  final String provider = image.provider
-  final String osType = image.agentType.split('-')[0]
-  final String osVersion = image.agentType.split('-')[1]
-  final String architecture = image.architecture
+def buildAndPublish(String image, String gitCommit) {
+  final String provider = getProvider(image)
+  final String osType = getAgentType(image).split('-')[0]
+  final String osVersion = getAgentType(image).split('-')[1]
+  final String architecture = getArchitecture(image)
 
   withEnv([
     'AWS_DEFAULT_REGION=us-east-2',
@@ -112,7 +111,7 @@ def buildAndPublish(Map image, String gitCommit) {
       // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
       azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
     ]) {
-      withChecks(getImageName(image)) {
+      withChecks(image) {
         withPackerNode(provider, architecture) {
           // Validate template (for all elements)
           stage('Packer validate') {
@@ -130,22 +129,20 @@ def buildAndPublish(Map image, String gitCommit) {
             if (provider == 'docker' && env.TAG_NAME) {
               stage('Publish all tags for Docker image') {
                 infra.withContainerRegistry {
-                  // adding manually a cpu architecture tag to the docker image
-                  sh 'docker tag "jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}:latest" "jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}:${PKR_VAR_architecture}"'
                   sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
                 }
               }
             }
           }
         }
-        publishChecks(name: getImageName(image))
+        publishChecks(name: image)
       }
     }
   }
 }
 
 if (!env.CHANGE_ID) {
-  imagesToBuild = images.collect { it }
+  imagesToBuild = images
 } else {
   stage('Determine images to build') {
     // Conditional build depending on pull request labels
@@ -157,10 +154,10 @@ if (!env.CHANGE_ID) {
     boolean noPackerProviderLabel = true
     boolean hasUpdatecliLabel = false
 
-    String[] agentTypesToBuild = []
-    String[] providersToBuild = []
+    List<String> agentTypesToBuild = []
+    List<String> providersToBuild = []
 
-    echo "PR labels: ${pullRequest.labels.join(',')}"
+    echo "PR labels: ${pullRequest.labels.join(', ')}"
     pullRequest.labels.each {
       if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
         agentTypesToBuild.add(it)
@@ -208,25 +205,25 @@ if (!env.CHANGE_ID) {
     }
 
     imagesToBuild = images.findAll { image ->
-      agentTypesToBuild.contains(image.agentType) && providersToBuild.contains(image.provider)
+      agentTypesToBuild.contains(getAgentType(image)) && providersToBuild.contains(getProvider(image))
     }
 
     // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
     if (env.CHANGE_ID && lightweightMatrix) {
       echo 'Lightweight build to decrease cost'
       imagesToBuild = imagesToBuild.findAll { image ->
-        !image.agentType.startsWith('ubuntu') ||
-        !(image.provider == 'amazon-ebs' && image.architecture == 'arm64') &&
-        !(image.provider == 'azure-arm' && image.architecture == 'amd64')
+        !getAgentType(image).startsWith('ubuntu') ||
+        !(getProvider(image) == 'amazon-ebs' && getArchitecture(image) == 'arm64') &&
+        !(getProvider(image) == 'azure-arm' && getArchitecture(image) == 'amd64')
       }
     }
 
-    echo "Agent types to build: ${agentTypesToBuild}"
-    echo "Providers to build: ${providersToBuild}"
+    echo "Agent types to build: ${agentTypesToBuild.join(', ')}"
+    echo "Providers to build: ${providersToBuild.join(', ')}"
     if (imagesToBuild.isEmpty()) {
-      error "No images match OS labels ${agentTypesToBuild} and provider labels ${providersToBuild}"
+      error 'No images match'
     }
-    echo "Resulting images to build: ${imagesToBuild.collect { getImageName(it) }}"
+    echo "Resulting images to build: ${imagesToBuild.join(', ')}"
   }
 }
 
@@ -249,23 +246,23 @@ if (imagesToBuild) {
         def allOuterBranches = [:]
 
         // Separate Docker images from cloud provider images
-        def cloudProviderImages = imagesToBuild.findAll { it.provider != 'docker' }
-        def dockerImages = imagesToBuild.findAll { it.provider == 'docker' }
+        def cloudProviderImages = imagesToBuild.findAll { getProvider(it) != 'docker' }
+        def dockerImages = imagesToBuild.findAll { getProvider(it) == 'docker' }
 
         cloudProviderImages.each { img ->
           def image = img
-          allOuterBranches["cloud ${getImageName(image)}"] = {
+          allOuterBranches[image] = {
             buildAndPublish(image, gitCommit)
           }
         }
 
-        if (!dockerImages.isEmpty()) {
+        if (dockerImages) {
           allOuterBranches['docker(s)'] = {
             def dockerInnerBranches = [:]
 
             dockerImages.each { img ->
               def image = img
-              dockerInnerBranches["docker ${getImageName(image)}"] = {
+              dockerInnerBranches[image] = {
                 buildAndPublish(image, gitCommit)
               }
             }
@@ -279,7 +276,7 @@ if (imagesToBuild) {
                 echo 'No tag: no manifest'
                 return
               }
-              dockerImages.groupBy { it.agentType }.each { anAgentType ->
+              dockerImages.groupBy { getAgentType(it) }.unique().each { anAgentType ->
                 String agentType = anAgentType
                 withEnv(["agent_type=${agentType}"]) {
                   infra.withContainerRegistry {
