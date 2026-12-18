@@ -97,4 +97,9 @@ build {
     repository = format("%s/jenkins-agent-%s-%s", var.docker_namespace, var.agent_os_type, var.agent_os_version)
     tags       = [var.image_version, "latest", var.architecture]
   }
+
+  post-processor "docker-push" {
+    only  = var.build_type == "prod" ? ["docker.ubuntu"] : ["never-match"]
+    login = false
+  }
 }
