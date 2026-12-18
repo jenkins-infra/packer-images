@@ -20,6 +20,27 @@ if (env.CHANGE_ID) {
   lightweightMatrix = true
 }
 
+def images = [
+  'amazon-ebs_ubuntu-22.04_amd64',
+  'amazon-ebs_ubuntu-22.04_arm64',
+  'amazon-ebs_ubuntu-26.04_amd64',
+  'amazon-ebs_ubuntu-26.04_arm64',
+  'amazon-ebs_windows-2025_amd64',
+  'azure-arm_ubuntu-22.04_amd64',
+  'azure-arm_ubuntu-22.04_arm64',
+  'azure-arm_ubuntu-26.04_amd64',
+  'azure-arm_ubuntu-26.04_arm64',
+  'azure-arm_windows-2025_amd64',
+  'docker_ubuntu-22.04_amd64',
+  'docker_ubuntu-22.04_arm64',
+  'docker_ubuntu-26.04_amd64',
+  'docker_ubuntu-26.04_arm64',
+]
+
+String getProvider(String image) { image.split('_')[0] }
+String getAgentType(String image) { image.split('_')[1] }
+String getArchitecture(String image) { image.split('_')[2] }
+
 // Initialize the packer project by installing the plugins in $PACKER_HOME_DIR/ - ref. https://www.packer.io/docs/configure
 // This function must be called for each distinct agent but only one time (as plugins are OS and CPU specifics)
 def packerInitPlugins() {
@@ -34,8 +55,8 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String compute_type, String cpu_architecture, Closure body) {
-  if (cpu_architecture == 'amd64' && compute_type == 'docker') {
+def withPackerNode(String computeType, String cpuArchitecture, Closure body) {
+  if (cpuArchitecture == 'amd64' && computeType == 'docker') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
@@ -126,13 +147,6 @@ node('linux-arm64-docker') {
         computeTypes = allPackerProviders
       }
 
-      // Packer Images stage - Matrix implementation
-      def matrixAxes = [
-        cpu_architecture: ['amd64', 'arm64'],
-        agent_type: agentTypes,
-        compute_type: computeTypes
-      ]
-
       def matrixBranches = [:]
 
       // Side Tasks stage
@@ -143,93 +157,91 @@ node('linux-arm64-docker') {
         }
       }
 
-      matrixAxes.cpu_architecture.each { cpu_architecture ->
-        matrixAxes.agent_type.each { agent_type ->
-          matrixAxes.compute_type.each { compute_type ->
+      images.each { img ->
+        final String image = img
+        final String computeType = getProvider(image)
+        final String agentType = getAgentType(image)
+        final String cpuArchitecture = getArchitecture(image)
 
-            // Apply excludes logic
-            // Only build arm64 VMs when OS is Ubuntu (notValues) as Windows Server arm64 does not exist anywhere
-            if (cpu_architecture == 'arm64' && !agent_type.startsWith('ubuntu-')) {
+        // Apply excludes logic
+        // Only build arm64 VMs when OS is Ubuntu (notValues) as Windows Server arm64 does not exist anywhere
+        if (cpuArchitecture == 'arm64' && !agentType.startsWith('ubuntu-')) {
+          return
+        }
+
+        // No build on Windows and Docker, not yet implemented
+        if (computeType == 'docker' && agentType.split('-')[0] == 'windows') {
+          return
+        }
+
+        // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
+        if (env.CHANGE_ID && lightweightMatrix) {
+          if (computeType == 'amazon-ebs') {
+            if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'arm64') {
               return
             }
-
-            // No build on Windows and Docker, not yet implemented
-            if (compute_type == 'docker' && agent_type.split('-')[0] == 'windows') {
+          }
+          if (computeType == 'azure-arm') {
+            if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'amd64') {
               return
             }
+          }
+        }
 
-            // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
-            if (env.CHANGE_ID && lightweightMatrix) {
-              if (compute_type == 'amazon-ebs') {
-                if (agent_type.startsWith('ubuntu-') && cpu_architecture == 'arm64') {
-                  return
-                }
-              }
-              if (compute_type == 'azure-arm') {
-                if (agent_type.startsWith('ubuntu-') && cpu_architecture == 'amd64') {
-                  return
-                }
-              }
-            }
+        def matrixKey = "${agentType}-${computeType}-${cpuArchitecture}"
 
-            def matrixKey = "${agent_type}-${compute_type}-${cpu_architecture}"
+        matrixBranches[matrixKey] = {
+          stage("Build Template - ${matrixKey}") {
+            withEnv([
+              // AWS
+              "AWS_DEFAULT_REGION=us-east-2",
+              // Packer variables
+              // // Split packer plugins/configuration for each matrix cell - ref. https://www.packer.io/docs/configure
+              // PACKER_PLUGIN_PATH            = "${env.WORKSPACE}/plugins"
+              // Define Packer Input variables through environment variables prefixed with 'PKR_VAR_'
+              // Ref. https://www.packer.io/docs/templates/hcl_templates/variables#assigning-values-to-build-variables
+              "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
+              "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
+              "PKR_VAR_scm_ref=${gitCommit}",
+              "PKR_VAR_agent_os_type=${agentType.split('-')[0]}",
+              "PKR_VAR_agent_os_version=${agentType.split('-')[1]}",
+              "PKR_VAR_architecture=${cpuArchitecture}",
+              "PKR_VAR_image_type=${computeType}",
+              "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
+              "PKR_VAR_aws_use_spot=${env.TAG_NAME ? 'false' : 'true'}", // DO not use spot when publishing a release
+              "PATH=${WORKSPACE}/.bin:${env.PATH}",
+            ]) {
+              withCredentials([
+                string(credentialsId: 'packer-aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
+                string(credentialsId: 'packer-aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
+                // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
+                azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
+              ]) {
+                withChecks(matrixKey) {
+                  withPackerNode(computeType, cpuArchitecture) {
+                    // Validate template (for all elements)
+                    stage('Packer validate') {
+                      sh 'packer validate ./'
+                    }
 
-            matrixBranches[matrixKey] = {
-              stage("Build Template - ${matrixKey}") {
-                // Groovy quirk: create a local copy of these variables in the current loop context
-                final String pkr_var_agent_os_type = agent_type.split('-')[0]
-                final String pkr_var_agent_os_version = agent_type.split('-')[1]
-                final String pkr_var_architecture = cpu_architecture
-                final String pkr_var_image_type = compute_type
+                    // Execute build only for this matrix cell's setup
+                    stage('Packer build') {
+                      retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
+                        sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
+                      }
+                    }
 
-                withEnv([
-                  // AWS
-                  "AWS_DEFAULT_REGION=us-east-2",
-                  // Packer variables
-                  // // Split packer plugins/configuration for each matrix cell - ref. https://www.packer.io/docs/configure
-                  // PACKER_PLUGIN_PATH            = "${env.WORKSPACE}/plugins"
-                  // Define Packer Input variables through environment variables prefixed with 'PKR_VAR_'
-                  // Ref. https://www.packer.io/docs/templates/hcl_templates/variables#assigning-values-to-build-variables
-                  "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
-                  "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
-                  "PKR_VAR_scm_ref=${gitCommit}",
-                  "PKR_VAR_agent_os_type=${pkr_var_agent_os_type}",
-                  "PKR_VAR_agent_os_version=${pkr_var_agent_os_version}",
-                  "PKR_VAR_architecture=${pkr_var_architecture}",
-                  "PKR_VAR_image_type=${pkr_var_image_type}",
-                  "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
-                  "PKR_VAR_aws_use_spot=${env.TAG_NAME ? 'false' : 'true'}", // DO not use spot when publishing a release
-                  "PATH=${WORKSPACE}/.bin:${env.PATH}",
-                ]) {
-                  withCredentials([
-                    string(credentialsId: 'packer-aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
-                    string(credentialsId: 'packer-aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
-                    // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
-                    azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
-                  ]) {
-                    withChecks(matrixKey) {
-                      withPackerNode(pkr_var_image_type, pkr_var_architecture) {
-                        // Validate template (for all elements)
-                        sh 'packer validate ./'
-
-                        // Execute build only for this matrix cell's setup
-                        retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
-                          sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
-                        }
-
-                        // if docker and building a tag, push to dockerhub from inside the node
-                        // else we would loose the docker image
-                        if (pkr_var_image_type == 'docker' && env.TAG_NAME != null) {
-                          stage('Publish all tags for Docker image') {
-                            infra.withContainerRegistry {
-                              sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
-                            }
-                          }
+                    // if docker and building a tag, push to dockerhub from inside the node
+                    // else we would loose the docker image
+                    if (computeType == 'docker' && env.TAG_NAME != null) {
+                      stage('Publish all tags for Docker image') {
+                        infra.withContainerRegistry {
+                          sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
                         }
                       }
-                      publishChecks(name: matrixKey)
                     }
                   }
+                  publishChecks(name: matrixKey)
                 }
               }
             }
