@@ -144,6 +144,12 @@ node('linux-arm64-docker') {
         imagesToBuild = images
       }
 
+      // Select images matching the requested OS and provider labels
+      imagesToBuild = images.findAll { img ->
+        agentTypes.contains(getAgentType(img)) &&
+        computeTypes.contains(getProvider(img))
+      }
+
       def matrixBranches = [:]
 
       // Side Tasks stage
