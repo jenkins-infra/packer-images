@@ -35,7 +35,6 @@ def packerInitPlugins() {
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
 def withPackerNode(String compute_type, String cpu_architecture, Closure body) {
-  // Build ARM64 CPU Docker images on a native machine (faster than using the local qemu)
   if (cpu_architecture == 'amd64' && compute_type == 'docker') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
