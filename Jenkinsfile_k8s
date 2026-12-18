@@ -72,7 +72,7 @@ def withPackerNode(String provider, String architecture, Closure body) {
         checkout scm
 
         // New agent means new packer project to initialize (plugins)
-        stage('Packer Init') {
+        stage('Packer Init (amd64)') {
           packerInitPlugins()
         }
 
@@ -238,7 +238,7 @@ if (imagesToBuild) {
 
         // Initialize Packer plugins on the default ARM64 agent.
         withEnv(["DRYRUN=${env.BRANCH_IS_PRIMARY ? 'false' : 'true'}"]) {
-          stage('Packer Init') {
+          stage('Packer Init (arm64)') {
             packerInitPlugins()
           }
         }
