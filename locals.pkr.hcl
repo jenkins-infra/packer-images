@@ -15,15 +15,10 @@ locals {
 
   # List available offers with the command `az vm image list --publisher canonical --output table`
   az_instance_image_offer = {
-    "22.04" = "0001-com-ubuntu-server-jammy"
     "26.04" = "ubuntu-26_04-lts"
   }
   # List available SKUs with the command `az vm image list-skus --offer ubuntu-26_04-lts --location eastus --publisher canonical --output table`
   az_instance_image_sku = {
-    "22.04" = {
-      "amd64" = "${local.agent_os_version_safe}-lts-gen2"
-      "arm64" = "${local.agent_os_version_safe}-lts-arm64"
-    }
     "26.04" = {
       "amd64" = "server"
       "arm64" = "server-arm64"

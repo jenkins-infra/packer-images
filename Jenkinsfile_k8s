@@ -21,21 +21,17 @@ if (env.CHANGE_ID) {
 }
 
 def images = [
-  'amazon-ebs_ubuntu-22.04_amd64',
-  'amazon-ebs_ubuntu-22.04_arm64',
   'amazon-ebs_ubuntu-26.04_amd64',
   'amazon-ebs_ubuntu-26.04_arm64',
   'amazon-ebs_windows-2025_amd64',
-  'azure-arm_ubuntu-22.04_amd64',
-  'azure-arm_ubuntu-22.04_arm64',
   'azure-arm_ubuntu-26.04_amd64',
   'azure-arm_ubuntu-26.04_arm64',
   'azure-arm_windows-2025_amd64',
-  'docker_ubuntu-22.04_amd64',
-  'docker_ubuntu-22.04_arm64',
   'docker_ubuntu-26.04_amd64',
   'docker_ubuntu-26.04_arm64',
 ]
+
+def imagesToBuild = []
 
 String getProvider(String image) { image.split('_')[0] }
 String getAgentType(String image) { image.split('_')[1] }
@@ -93,7 +89,7 @@ node('linux-arm64-docker') {
       // If there is none of these labels or a mix or Windows and Linux/Ubuntu labels, build all
       def agentTypes = []
       def agentTypeFamilies = [
-        'linux': ['ubuntu-22.04', 'ubuntu-26.04'],
+        'linux': ['ubuntu-26.04'],
         'windows': ['windows-2025'],
       ]
       def computeTypes = []
@@ -145,6 +141,7 @@ node('linux-arm64-docker') {
         agentTypes += agentTypeFamilies['linux']
         agentTypes += agentTypeFamilies['windows']
         computeTypes = allPackerProviders
+        imagesToBuild = images
       }
 
       def matrixBranches = [:]
@@ -157,7 +154,7 @@ node('linux-arm64-docker') {
         }
       }
 
-      images.each { img ->
+      imagesToBuild.each { img ->
         final String image = img
         final String computeType = getProvider(image)
         final String agentType = getAgentType(image)
@@ -188,10 +185,8 @@ node('linux-arm64-docker') {
           }
         }
 
-        def matrixKey = "${agentType}-${computeType}-${cpuArchitecture}"
-
-        matrixBranches[matrixKey] = {
-          stage("Build Template - ${matrixKey}") {
+        matrixBranches[image] = {
+          stage("Build Template - ${image}") {
             withEnv([
               // AWS
               "AWS_DEFAULT_REGION=us-east-2",
@@ -251,9 +246,8 @@ node('linux-arm64-docker') {
 
       parallel matrixBranches
 
-      // Build Docker Manifest stage for ubuntu-22.04 only
       if (env.TAG_NAME != null) {
-        ['22.04', '26.04'].each { version ->
+        ['26.04'].each { version ->
           String ubuntuVersion = version
           ['latest', env.TAG_NAME].each { tag ->
             String publishTag = tag
