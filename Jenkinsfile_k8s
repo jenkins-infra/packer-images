@@ -158,6 +158,11 @@ node('linux-arm64-docker') {
         final String cpuArchitecture = getArchitecture(image)
 
         // Apply excludes logic
+        // Only build images matching the PR labels
+        if (!agentTypes.contains(agentType) || !computeTypes.contains(computeType)) {
+          return
+        }
+
         // Only build arm64 VMs when OS is Ubuntu (notValues) as Windows Server arm64 does not exist anywhere
         if (cpuArchitecture == 'arm64' && !agentType.startsWith('ubuntu-')) {
           return
@@ -182,10 +187,8 @@ node('linux-arm64-docker') {
           }
         }
 
-        def matrixKey = "${agentType}-${computeType}-${cpuArchitecture}"
-
-        matrixBranches[matrixKey] = {
-          stage("Build Template - ${matrixKey}") {
+        matrixBranches[image] = {
+          stage("Build Template - ${image}") {
             withEnv([
               // AWS
               "AWS_DEFAULT_REGION=us-east-2",
