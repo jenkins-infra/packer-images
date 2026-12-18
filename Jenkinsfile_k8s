@@ -260,6 +260,8 @@ if (imagesToBuild) {
         parallel matrixBranches
 
         if (env.TAG_NAME != null) {
+          def manifestBranches = [:]
+
           ['26.04'].each { version ->
             String ubuntuVersion = version
             ['latest', env.TAG_NAME].each { tag ->
