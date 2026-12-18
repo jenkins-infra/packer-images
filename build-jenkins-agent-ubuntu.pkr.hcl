@@ -50,8 +50,8 @@ build {
   }
 
   provisioner "ansible" {
-    except          = ["docker.local"]
-    playbook_file   = "./provisioning/ansible/provision.yml"
+    except        = ["docker.local"]
+    playbook_file = "./provisioning/ansible/provision.yml"
     extra_arguments = [
       # The `@` prefix makes Ansible read the variables from a file instead of the
       # command line, so the whole tools-versions.yml is loaded as playbook variables.

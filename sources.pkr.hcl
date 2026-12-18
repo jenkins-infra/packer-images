@@ -1,12 +1,12 @@
 # This source defines all the common settings for any AWS AMI (whatever Operating System)
 source "amazon-ebs" "base" {
-  skip_create_ami = var.build_type == "dev" ? true : false # skip ami creation on PRs and local developement
+  skip_create_ami = var.build_type == "dev" ? true : false # skip ami creation on PRs and local dev
   ami_name        = "${local.image_name}-${var.image_version}-${local.now_unix_timestamp}"
 
-  # Spot instances costs 5 to 6 time less: we accept failure some time to time.
-  # Note: eviction rate should be re-evaluated every quarter to stay under the 0-5%.
-  spot_instance_types = local.aws_spot_instance_types[var.architecture]
-  spot_price          = "auto"
+  # Note: either instance_type or spot_instance_types must be specified
+  instance_type       = var.aws_use_spot ? "" : local.aws_spot_instance_types[var.architecture][0]
+  spot_instance_types = var.aws_use_spot ? local.aws_spot_instance_types[var.architecture] : []
+  spot_price          = var.aws_use_spot ? "auto" : ""
 
   # Egg-and-chicken: what is the base image to start from (eg. what is my egg)?
   # Note: tracked by updatecli
@@ -114,7 +114,7 @@ source "docker" "test" {
   image = "jenkinsciinfra/jenkins-agent-ubuntu-22.04"
 
   # Don't persist image on local docker engine
-  commit = false
+  commit  = false
   discard = true
 
   # Run as root so ansible's `become: true` and `become_user: jenkins` can sudo without requiring jenkins in sudoers

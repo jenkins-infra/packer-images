@@ -17,6 +17,10 @@ variable "aws_destination_region" {
   type    = string
   default = env("AWS_DEFAULT_REGION") # Defaults to the only region we use
 }
+variable "aws_use_spot" {
+  type    = bool
+  default = true
+}
 variable "azure_client_id" {
   type    = string
   default = env("AZURE_CLIENT_ID")
