@@ -142,17 +142,25 @@ if (!env.CHANGE_ID) {
       computeTypes = allPackerProviders
     }
 
+    // Label filtering
     imagesToBuild = images.findAll { image ->
       agentTypes.contains(getAgentType(image)) && computeTypes.contains(getProvider(image))
     }
 
     // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
-    if (env.CHANGE_ID && lightweightMatrix) {
+    if (lightweightMatrix) {
       echo 'Lightweight build to decrease cost'
       imagesToBuild = imagesToBuild.findAll { image ->
-        !getAgentType(image).startsWith('ubuntu') ||
-        !(getProvider(image) == 'amazon-ebs' && getArchitecture(image) == 'arm64') &&
-        !(getProvider(image) == 'azure-arm' && getArchitecture(image) == 'amd64')
+        if (!getAgentType(image).startsWith('ubuntu-')) {
+          return true
+        }
+        if (getProvider(image) == 'amazon-ebs' && getArchitecture(image) == 'arm64') {
+          return false
+        }
+        if (getProvider(image) == 'azure-arm' && getArchitecture(image) == 'amd64') {
+          return false
+        }
+        return true
       }
     }
 
