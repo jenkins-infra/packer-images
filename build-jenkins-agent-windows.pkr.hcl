@@ -13,7 +13,7 @@ build {
     winrm_username = local.windows_winrm_user[var.image_type]
 
     fast_launch {
-      enable_fast_launch = true
+      enable_fast_launch = false
     }
   }
   source "azure-arm.base" {
@@ -162,5 +162,12 @@ build {
     inline = [
       "& \"$env:ProgramFiles/amazon/ec2launch/ec2launch.exe\" sysprep",
     ]
+  }
+
+  // https://developer.hashicorp.com/packer/docs/post-processors/manifest
+  post-processor "manifest" {
+    only = ["amazon-ebs.windows"]
+    output = "manifest.json"
+    strip_path = true
   }
 }
