@@ -192,10 +192,6 @@ node('linux-arm64-docker') {
 
         matrixBranches[matrixKey] = {
           stage("Build Template - ${matrixKey}") {
-            // Groovy quirk: create a local copy of these variables in the current loop context
-            final String osType = agentType.split('-')[0]
-            final String osVersion = agentType.split('-')[1]
-
             withEnv([
               // AWS
               "AWS_DEFAULT_REGION=us-east-2",
@@ -207,8 +203,8 @@ node('linux-arm64-docker') {
               "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
               "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
               "PKR_VAR_scm_ref=${gitCommit}",
-              "PKR_VAR_agent_os_type=${osType}",
-              "PKR_VAR_agent_os_version=${osVersion}",
+              "PKR_VAR_agent_os_type=${agentType.split('-')[0]}",
+              "PKR_VAR_agent_os_version=${agentType.split('-')[1]}",
               "PKR_VAR_architecture=${cpuArchitecture}",
               "PKR_VAR_image_type=${computeType}",
               "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
