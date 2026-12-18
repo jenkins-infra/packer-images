@@ -40,7 +40,7 @@ def withPackerNode(String compute_type, String cpu_architecture, Closure body) {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
         // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
-        def GIT_COMMIT = checkout(scm).GIT_COMMIT
+        checkout scm
 
         // New agent means new packer project to initialize (plugins)
         stage('Packer init (amd64)') {
@@ -63,7 +63,7 @@ node('linux-arm64-docker') {
   withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
     timeout(time: 150, unit: 'MINUTES') {
       // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
-      def GIT_COMMIT = checkout(scm).GIT_COMMIT
+      def gitCommit = checkout(scm).GIT_COMMIT
 
       // Conditional build depending on pull request labels
       // If there is only one type of Windows version label, build only that one
@@ -193,7 +193,7 @@ node('linux-arm64-docker') {
                   // Ref. https://www.packer.io/docs/templates/hcl_templates/variables#assigning-values-to-build-variables
                   "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
                   "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
-                  "PKR_VAR_scm_ref=${GIT_COMMIT}",
+                  "PKR_VAR_scm_ref=${gitCommit}",
                   "PKR_VAR_agent_os_type=${pkr_var_agent_os_type}",
                   "PKR_VAR_agent_os_version=${pkr_var_agent_os_version}",
                   "PKR_VAR_architecture=${pkr_var_architecture}",
