@@ -265,17 +265,15 @@ if (imagesToBuild) {
             String agentType = anAgentType
             withEnv(["agent_type=${agentType}"]) {
               infra.withContainerRegistry {
-                sh 'docker manifest create \
-                    jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
-
-                sh 'docker manifest create \
-                    jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
+                ['latest', env.TAG_NAME].each {
+                  withEnv(["PUBLISH_TAG=${it}"]) {
+                    sh 'docker manifest create \
+                        jenkinsciinfra/jenkins-agent-${agent_type}:"${PUBLISH_TAG}" \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
+                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
+                    sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${PUBLISH_TAG}"'
+                  }
+                }
               }
             }
           }
