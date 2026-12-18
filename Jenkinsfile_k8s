@@ -243,37 +243,21 @@ node('linux-arm64-docker') {
 
       // Build Docker Manifest stage for ubuntu-22.04 only
       if (env.TAG_NAME != null) {
-        stage('Build Docker Manifest for Ubuntu 22.04') {
-          withEnv(['agent_type=ubuntu-22.04']) {
-            infra.withContainerRegistry {
-              sh 'docker manifest create \
-                  jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-              sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
-
-              sh 'docker manifest create \
-                  jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-              sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
-            }
-          }
-        }
-        stage('Build Docker Manifest for Ubuntu 26.04') {
-          withEnv(['agent_type=ubuntu-26.04']) {
-            infra.withContainerRegistry {
-              sh 'docker manifest create \
-                  jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-              sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
-
-              sh 'docker manifest create \
-                  jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                  --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-              sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
+        ['22.04', '26.04'].each { version ->
+          String ubuntuVersion = version
+          ['latest', env.TAG_NAME].each { tag ->
+            String publishTag = tag
+            stage("Build Docker Manifest for Ubuntu ${ubuntuVersion} (${publishTag})") {
+              withEnv([
+                "AGENT_TYPE=ubuntu-${ubuntuVersion}",
+                "PUBLISH_TAG=${publishTag}",
+              ]) {
+                sh 'docker manifest create \
+                    jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:"${PUBLISH_TAG}" \
+                    --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:arm64 \
+                    --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:amd64'
+                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${AGENT_TYPE}":"${PUBLISH_TAG}"'
+              }
             }
           }
         }
