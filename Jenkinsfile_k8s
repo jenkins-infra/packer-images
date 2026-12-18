@@ -231,6 +231,50 @@ node('linux-arm64-docker') {
                       }
                     }
 
+                    if (image == 'amazon-ebs_windows-2025_amd64') {
+                      stage('Activate fastlaunch') {
+
+                        // https://developer.hashicorp.com/packer/docs/post-processors/manifest
+                        String amiID = sh('jq -r \'.builds[-1].artifact_id | split(":") | .[1]\' manifest.json', returnStdout: true).trim()
+
+                        withEnv(["AMI_ID=${amiID}"]) {
+                          sh '''
+                          aws ec2 enable-fast-launch \
+                            --image-id "${AMI_ID}" \
+                            --region us-east-2 \
+                            --snapshot-configuration TargetResourceCount=10 \
+                            --max-parallel-launches 6
+
+                          while true; do
+                            read -r state reason transition_time < <(
+                              aws ec2 describe-fast-launch-images \
+                                --image-ids "${AMI_ID}" \
+                                --region us-east-2 \
+                                --query 'FastLaunchImages[0].[State,StateTransitionReason,StateTransitionTime]' \
+                                --output text
+                            )
+
+                            echo "Fast Launch: state=$state reason=$reason transition=$transition_time"
+
+                            case "$state" in
+                              enabled)
+                                echo "Fast Launch successfully enabled"
+                                break
+                                ;;
+                              enabling-failed)
+                                echo "Fast Launch failed: $reason"
+                                exit 1
+                                ;;
+                              *)
+                                sleep 30
+                                ;;
+                            esac
+                          done
+                          '''
+                        }
+                      }
+                    }
+
                     // if docker and building a tag, push to dockerhub from inside the node
                     // else we would loose the docker image
                     if (computeType == 'docker' && env.TAG_NAME != null) {
