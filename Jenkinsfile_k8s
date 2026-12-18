@@ -21,33 +21,27 @@ if (env.CHANGE_ID) {
 }
 
 def images = [
-  'amazon-ebs_ubuntu-22.04_amd64',
-  'amazon-ebs_ubuntu-22.04_arm64',
   'amazon-ebs_ubuntu-26.04_amd64',
   'amazon-ebs_ubuntu-26.04_arm64',
   'amazon-ebs_windows-2025_amd64',
-  'azure-arm_ubuntu-22.04_amd64',
-  'azure-arm_ubuntu-22.04_arm64',
   'azure-arm_ubuntu-26.04_amd64',
   'azure-arm_ubuntu-26.04_arm64',
   'azure-arm_windows-2025_amd64',
-  'docker_ubuntu-22.04_amd64',
-  'docker_ubuntu-22.04_arm64',
   'docker_ubuntu-26.04_amd64',
   'docker_ubuntu-26.04_arm64',
 ]
 
 def agentTypeFamilies = [
-  'linux': ['ubuntu-22.04', 'ubuntu-26.04'],
+  'linux': ['ubuntu-26.04'],
   'windows': ['windows-2025'],
 ]
 def allPackerProviders = ['amazon-ebs', 'azure-arm', 'docker']
 
 def imagesToBuild = []
 
-String getProvider(String image) { image.tokenize('_')[0] }
-String getAgentType(String image) { image.tokenize('_')[1] }
-String getArchitecture(String image) { image.tokenize('_')[2] }
+String getProvider(String image) { image.split('_')[0] }
+String getAgentType(String image) { image.split('_')[1] }
+String getArchitecture(String image) { image.split('_')[2] }
 
 // Initialize the packer project by installing the plugins in $PACKER_HOME_DIR/ - ref. https://www.packer.io/docs/configure
 // This function must be called for each distinct agent but only one time (as plugins are OS and CPU specifics)
@@ -63,16 +57,16 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String provider, String architecture, Closure body) {
-  // Build AMD64 Docker images on a native machine (faster than using the local qemu)
-  if (provider == 'docker' && architecture == 'amd64') {
+def withPackerNode(String computeType, String cpuArchitecture, Closure body) {
+  if (cpuArchitecture == 'amd64' && computeType == 'docker') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
+        // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
         checkout scm
 
         // New agent means new packer project to initialize (plugins)
-        stage('Packer Init (amd64)') {
+        stage('Packer init (amd64)') {
           packerInitPlugins()
         }
 
@@ -82,62 +76,6 @@ def withPackerNode(String provider, String architecture, Closure body) {
   } else {
     // No node allocation: keep the same default agent node (e.g. declarative top-level)
     return body.call()
-  }
-}
-
-def buildAndPublish(String image, String gitCommit) {
-  final String provider = getProvider(image)
-  final String osType = getAgentType(image).split('-')[0]
-  final String osVersion = getAgentType(image).split('-')[1]
-  final String architecture = getArchitecture(image)
-
-  withEnv([
-    'AWS_DEFAULT_REGION=us-east-2',
-    // Define Packer Input variables through environment variables prefixed with 'PKR_VAR_'
-    // Ref. https://www.packer.io/docs/templates/hcl_templates/variables#assigning-values-to-build-variables
-    "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
-    "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
-    "PKR_VAR_scm_ref=${gitCommit}",
-    "PKR_VAR_agent_os_type=${osType}",
-    "PKR_VAR_agent_os_version=${osVersion}",
-    "PKR_VAR_architecture=${architecture}",
-    "PKR_VAR_image_type=${provider}",
-    'PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed',
-    "PATH=${WORKSPACE}/.bin:${env.PATH}",
-  ]) {
-    withCredentials([
-      string(credentialsId: 'packer-aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
-      string(credentialsId: 'packer-aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
-      // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
-      azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
-    ]) {
-      withChecks(image) {
-        withPackerNode(provider, architecture) {
-          // Validate template (for all elements)
-          stage('Packer validate') {
-            sh 'packer validate ./'
-          }
-
-          // Execute build only for this matrix cell's setup
-          retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
-            stage('Packer build') {
-              sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
-            }
-
-            // if docker and building a tag, push to dockerhub from inside the node
-            // else we would loose the docker image
-            if (provider == 'docker' && env.TAG_NAME) {
-              stage('Publish all tags for Docker image') {
-                infra.withContainerRegistry {
-                  sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
-                }
-              }
-            }
-          }
-        }
-        publishChecks(name: image)
-      }
-    }
   }
 }
 
@@ -154,23 +92,23 @@ if (!env.CHANGE_ID) {
     boolean noPackerProviderLabel = true
     boolean hasUpdatecliLabel = false
 
-    List<String> agentTypesToBuild = []
-    List<String> providersToBuild = []
+    List<String> agentTypes = []
+    List<String> computeTypes = []
 
     echo "PR labels: ${pullRequest.labels.join(', ')}"
     pullRequest.labels.each {
       if (it.startsWith('ubuntu-') || it.startsWith('windows-')) {
-        agentTypesToBuild.add(it)
+        agentTypes.add(it)
         noOSLabel = false
       }
       if (it == 'linux' || it == 'windows') {
-        agentTypesToBuild += agentTypeFamilies[it]
+        agentTypes += agentTypeFamilies[it]
         noOSLabel = false
       }
       if (it.startsWith('packer-')) {
         final String packerProvider = it.minus('packer-')
         if(allPackerProviders.contains(packerProvider)) {
-          providersToBuild.add(packerProvider)
+          computeTypes.add(packerProvider)
           noPackerProviderLabel = false
         }
       }
@@ -194,32 +132,40 @@ if (!env.CHANGE_ID) {
 
     if (noOSLabel) {
       echo 'INFO: no OS label found. Building all supported OSes.'
-      agentTypesToBuild += agentTypeFamilies['linux']
-      agentTypesToBuild += agentTypeFamilies['windows']
+      agentTypes += agentTypeFamilies['linux']
+      agentTypes += agentTypeFamilies['windows']
     }
 
     // Slightly different than OSes: if no provider is specified then we build them all
     if (noPackerProviderLabel) {
       echo 'INFO: no packer provider label found. Building all providers.'
-      providersToBuild = allPackerProviders
+      computeTypes = allPackerProviders
     }
 
+    // Label filtering
     imagesToBuild = images.findAll { image ->
-      agentTypesToBuild.contains(getAgentType(image)) && providersToBuild.contains(getProvider(image))
+      agentTypes.contains(getAgentType(image)) && computeTypes.contains(getProvider(image))
     }
 
     // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
-    if (env.CHANGE_ID && lightweightMatrix) {
+    if (lightweightMatrix) {
       echo 'Lightweight build to decrease cost'
       imagesToBuild = imagesToBuild.findAll { image ->
-        !getAgentType(image).startsWith('ubuntu') ||
-        !(getProvider(image) == 'amazon-ebs' && getArchitecture(image) == 'arm64') &&
-        !(getProvider(image) == 'azure-arm' && getArchitecture(image) == 'amd64')
+        if (!getAgentType(image).startsWith('ubuntu-')) {
+          return true
+        }
+        if (getProvider(image) == 'amazon-ebs' && getArchitecture(image) == 'arm64') {
+          return false
+        }
+        if (getProvider(image) == 'azure-arm' && getArchitecture(image) == 'amd64') {
+          return false
+        }
+        return true
       }
     }
 
-    echo "Agent types to build: ${agentTypesToBuild.join(', ')}"
-    echo "Providers to build: ${providersToBuild.join(', ')}"
+    echo "Agent types to build: ${agentTypes.join(', ')}"
+    echo "Providers to build: ${computeTypes.join(', ')}"
     if (imagesToBuild.isEmpty()) {
       error 'No images match'
     }
@@ -236,52 +182,106 @@ if (imagesToBuild) {
         // New agent workspace specified as scripted requires an explicit checkout (compared to declarative)
         def gitCommit = checkout(scm).GIT_COMMIT
 
-        // Initialize Packer plugins on the default ARM64 agent.
+        def matrixBranches = [:]
+
+        // Side Tasks stage
         withEnv(["DRYRUN=${env.BRANCH_IS_PRIMARY ? 'false' : 'true'}"]) {
           stage('Packer Init (arm64)') {
+            // Call the initializing function once for the default agent
             packerInitPlugins()
           }
         }
 
-        def allOuterBranches = [:]
-
         imagesToBuild.each { img ->
-          def image = img
-          allOuterBranches[image] = {
-            buildAndPublish(image, gitCommit)
-          }
-        }
+          final String image = img
+          final String computeType = getProvider(image)
+          final String agentType = getAgentType(image)
+          final String cpuArchitecture = getArchitecture(image)
 
-        stage('Build all') {
-          parallel allOuterBranches
-        }
+          matrixBranches[image] = {
+            stage("Build Template - ${image}") {
+              withEnv([
+                // AWS
+                "AWS_DEFAULT_REGION=us-east-2",
+                // Packer variables
+                // // Split packer plugins/configuration for each matrix cell - ref. https://www.packer.io/docs/configure
+                // PACKER_PLUGIN_PATH            = "${env.WORKSPACE}/plugins"
+                // Define Packer Input variables through environment variables prefixed with 'PKR_VAR_'
+                // Ref. https://www.packer.io/docs/templates/hcl_templates/variables#assigning-values-to-build-variables
+                "PKR_VAR_build_type=${env.TAG_NAME ? 'prod' : (env.BRANCH_IS_PRIMARY ? 'staging' : 'dev')}",
+                "PKR_VAR_image_version=${env.TAG_NAME ?: ((env.BRANCH_IS_PRIMARY ? 1 : 0) + '.' + (env.CHANGE_ID ?: 0) + '.' + env.BUILD_ID)}",
+                "PKR_VAR_scm_ref=${gitCommit}",
+                "PKR_VAR_agent_os_type=${agentType.split('-')[0]}",
+                "PKR_VAR_agent_os_version=${agentType.split('-')[1]}",
+                "PKR_VAR_architecture=${cpuArchitecture}",
+                "PKR_VAR_image_type=${computeType}",
+                "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
+                "PKR_VAR_aws_use_spot=${env.TAG_NAME ? 'false' : 'true'}", // DO not use spot when publishing a release
+                "PATH=${WORKSPACE}/.bin:${env.PATH}",
+              ]) {
+                withCredentials([
+                  string(credentialsId: 'packer-aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
+                  string(credentialsId: 'packer-aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
+                  // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
+                  azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
+                ]) {
+                  withChecks(image) {
+                    withPackerNode(computeType, cpuArchitecture) {
+                      // Validate template (for all elements)
+                      stage('Packer validate') {
+                        sh 'packer validate ./'
+                      }
 
-        stage('Manifests publication') {
-          if (!env.TAG_NAME) {
-            echo 'No tag: no manifest'
-            return
-          }
-          imagesToBuild.findAll { it.startsWith('docker') }.groupBy { getAgentType(it) }.unique().each { anAgentType ->
-            String agentType = anAgentType
-            withEnv(["agent_type=${agentType}"]) {
-              infra.withContainerRegistry {
-                sh 'docker manifest create \
-                    jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
+                      // Execute build only for this matrix cell's setup
+                      stage('Packer build') {
+                        retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
+                          sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
+                        }
+                      }
 
-                sh 'docker manifest create \
-                    jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
+                      // if docker and building a tag, push to dockerhub from inside the node
+                      // else we would loose the docker image
+                      if (computeType == 'docker' && env.TAG_NAME != null) {
+                        stage('Publish all tags for Docker image') {
+                          infra.withContainerRegistry {
+                            sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
+                          }
+                        }
+                      }
+                    }
+                    publishChecks(name: image)
+                  }
+                }
               }
             }
           }
         }
 
-        if (env.TAG_NAME) {
+        parallel matrixBranches
+
+        if (env.TAG_NAME != null) {
+          ['26.04'].each { version ->
+            String ubuntuVersion = version
+            ['latest', env.TAG_NAME].each { tag ->
+              String publishTag = tag
+              manifestBranches["${ubuntuVersion} (${publishTag})"] {
+                withEnv([
+                  "AGENT_TYPE=ubuntu-${ubuntuVersion}",
+                  "PUBLISH_TAG=${publishTag}",
+                ]) {
+                  sh 'docker manifest create \
+                      jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:"${PUBLISH_TAG}" \
+                      --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:arm64 \
+                      --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:amd64'
+                  sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${AGENT_TYPE}":"${PUBLISH_TAG}"'
+                }
+              }
+            }
+          }
+          stage('Docker manifests') {
+            parallel manifestBranches
+          }
+
           stage('Publish Build Status Report') {
             publishBuildStatusReport()
           }

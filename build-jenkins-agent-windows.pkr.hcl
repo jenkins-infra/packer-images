@@ -50,7 +50,7 @@ build {
   }
 
   provisioner "windows-update" {
-    only         = local.skip_on_pr ? ["skipped-on-pr"] : ["amazon-ebs.windows", "azure-arm.windows"]
+    only = local.skip_on_pr ? ["skipped-on-pr"] : ["amazon-ebs.windows", "azure-arm.windows"]
     filters = [
       # exclude KB5007651:
       #   Update for Windows Security platform - KB5007651 (Version 10.0.29510.1001)
@@ -129,10 +129,10 @@ build {
   }
 
   provisioner "ansible" {
-    playbook_file       = "tests/ansible/playbook-windows.yml"
-    skip_version_check  = false
-    user                = local.windows_winrm_user[var.image_type]
-    use_proxy           = false
+    playbook_file      = "tests/ansible/playbook-windows.yml"
+    skip_version_check = false
+    user               = local.windows_winrm_user[var.image_type]
+    use_proxy          = false
     extra_arguments = [
       "-e", "ansible_winrm_server_cert_validation=ignore",
       "-e", "ansible_winrm_transport=ntlm",

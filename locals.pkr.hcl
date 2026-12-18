@@ -1,10 +1,10 @@
 locals {
-  now_unix_timestamp         = formatdate("YYYYMMDDhhmmss", timestamp())
-  agent                      = format("%s-%s", var.agent_os_type, var.agent_os_version)
-  agent_os_version_safe      = replace(var.agent_os_version, ".", "_")
-  image_name                 = format("jenkins-agent-%s-%s-%s", var.agent_os_type, var.agent_os_version, var.architecture)
-  unique_image_name          = format("%s-%s", local.image_name, local.now_unix_timestamp)
-  skip_on_pr                 = var.build_type == "dev"
+  now_unix_timestamp    = formatdate("YYYYMMDDhhmmss", timestamp())
+  agent                 = format("%s-%s", var.agent_os_type, var.agent_os_version)
+  agent_os_version_safe = replace(var.agent_os_version, ".", "_")
+  image_name            = format("jenkins-agent-%s-%s-%s", var.agent_os_type, var.agent_os_version, var.architecture)
+  unique_image_name     = format("%s-%s", local.image_name, local.now_unix_timestamp)
+  skip_on_pr            = var.build_type == "dev"
 
   aws_spot_instance_types = {
     # 4 vCPU x86 / 16 GB / $0.1504 - https://aws.amazon.com/fr/ec2/instance-types/t3/#Product_Details
@@ -15,15 +15,10 @@ locals {
 
   # List available offers with the command `az vm image list --publisher canonical --output table`
   az_instance_image_offer = {
-    "22.04" = "0001-com-ubuntu-server-jammy"
     "26.04" = "ubuntu-26_04-lts"
   }
   # List available SKUs with the command `az vm image list-skus --offer ubuntu-26_04-lts --location eastus --publisher canonical --output table`
   az_instance_image_sku = {
-    "22.04" = {
-      "amd64" = "${local.agent_os_version_safe}-lts-gen2"
-      "arm64" = "${local.agent_os_version_safe}-lts-arm64"
-    }
     "26.04" = {
       "amd64" = "server"
       "arm64" = "server-arm64"

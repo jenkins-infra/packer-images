@@ -4,28 +4,19 @@ azure:
     "2025":
       amd64: "26100.34034.261209"
   ubuntu:
-    "22.04":
-      amd64: 22.04.202612120
-      arm64: 22.04.202612120
     "26.04":
       amd64: 26.04.202611100
       arm64: 26.04.202611100
 docker:
   ubuntu:
-    "22.04":
-      amd64: sha256:9040fa528ca1bf83869d9572c53fa2047335e980ac5606774b369d3363d97591
-      arm64: sha256:477286735e8d748f06cd3ed2891148bf5cdd1cd1651f1ec6931b79b5d308c056
     "26.04":
-      amd64: sha256:0d5255be560e2d2ddcfbfda88549e9e815ef29e7cd7fc62183d5709e6e2963c6
-      arm64: sha256:7e7957462d7b6db141de67623f46135d82a6bc131bc2ff369aedfccfa91c0a1b
+      amd64: sha256:59ece4bf6b7ecc5850550e13c2703fd252715fa4b0108bddb402651f68274c4c
+      arm64: sha256:342e1ed93443c2aa3cc044a6aea80973526c163f0944115564890a18de7d2ace
 aws:
   ubuntu:
-    "22.04":
-      amd64: ami-018f6e0b02badf7d6
-      arm64: ami-06b5690c5f9da079b
     "26.04":
-      amd64: ami-0b064c912c726f739
-      arm64: ami-07b45131b6d42164e
+      amd64: ami-03a112ae6a20795ec
+      arm64: ami-003f5aed116f315d7
   windows:
     "2025":
       amd64: ami-0be45313ee18e2fc4
