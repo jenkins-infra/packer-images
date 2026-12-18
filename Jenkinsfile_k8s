@@ -34,7 +34,7 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String packer_template, String compute_type, String cpu_architecture, Closure body) {
+def withPackerNode(String compute_type, String cpu_architecture, Closure body) {
   // Build ARM64 CPU Docker images on a native machine (faster than using the local qemu)
   if (cpu_architecture == 'amd64' && compute_type == 'docker') {
     node('linux-amd64-docker') {
@@ -208,7 +208,7 @@ node('linux-arm64-docker') {
                     azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
                   ]) {
                     withChecks(matrixKey) {
-                      withPackerNode(pkr_var_agent_os_type + '-' + pkr_var_agent_os_version, pkr_var_image_type, pkr_var_architecture) {
+                      withPackerNode(pkr_var_image_type, pkr_var_architecture) {
                         // Validate template (for all elements)
                         sh 'packer validate ./'
 
