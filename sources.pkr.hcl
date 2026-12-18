@@ -111,7 +111,7 @@ source "docker" "base" {
 
 # This source is used to run tests against an already built image
 source "docker" "test" {
-  image = "jenkinsciinfra/jenkins-agent-ubuntu-22.04"
+  image = "jenkinsciinfra/jenkins-agent-ubuntu-26.04"
 
   # Don't persist image on local docker engine
   commit  = false
