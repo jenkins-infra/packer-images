@@ -245,61 +245,40 @@ if (imagesToBuild) {
 
         def allOuterBranches = [:]
 
-        // Separate Docker images from cloud provider images
-        def cloudProviderImages = imagesToBuild.findAll { getProvider(it) != 'docker' }
-        def dockerImages = imagesToBuild.findAll { getProvider(it) == 'docker' }
-
-        cloudProviderImages.each { img ->
+        imagesToBuild.each { img ->
           def image = img
           allOuterBranches[image] = {
             buildAndPublish(image, gitCommit)
           }
         }
 
-        if (dockerImages) {
-          allOuterBranches['docker(s)'] = {
-            def dockerInnerBranches = [:]
+        stage('Build all') {
+          parallel allOuterBranches
+        }
 
-            dockerImages.each { img ->
-              def image = img
-              dockerInnerBranches[image] = {
-                buildAndPublish(image, gitCommit)
-              }
-            }
+        stage('Manifests publication') {
+          if (!env.TAG_NAME) {
+            echo 'No tag: no manifest'
+            return
+          }
+          imagesToBuild.findAll { it.startsWith('docker') }.groupBy { getAgentType(it) }.unique().each { anAgentType ->
+            String agentType = anAgentType
+            withEnv(["agent_type=${agentType}"]) {
+              infra.withContainerRegistry {
+                sh 'docker manifest create \
+                    jenkinsciinfra/jenkins-agent-${agent_type}:latest \
+                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
+                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
+                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
 
-            stage('Build dockers') {
-              parallel dockerInnerBranches
-            }
-
-            stage('Manifests publication') {
-              if (!env.TAG_NAME) {
-                echo 'No tag: no manifest'
-                return
-              }
-              dockerImages.groupBy { getAgentType(it) }.unique().each { anAgentType ->
-                String agentType = anAgentType
-                withEnv(["agent_type=${agentType}"]) {
-                  infra.withContainerRegistry {
-                    sh 'docker manifest create \
-                        jenkinsciinfra/jenkins-agent-${agent_type}:latest \
-                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                    sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":latest'
-
-                    sh 'docker manifest create \
-                        jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
-                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
-                        --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
-                    sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
-                  }
-                }
+                sh 'docker manifest create \
+                    jenkinsciinfra/jenkins-agent-${agent_type}:${TAG_NAME} \
+                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:arm64 \
+                    --amend jenkinsciinfra/jenkins-agent-${agent_type}:amd64'
+                sh 'docker manifest push jenkinsciinfra/jenkins-agent-"${agent_type}":"${TAG_NAME}"'
               }
             }
           }
-        }
-
-        stage('Build all') {
-          parallel allOuterBranches
         }
 
         if (env.TAG_NAME) {
