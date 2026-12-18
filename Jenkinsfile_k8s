@@ -31,6 +31,8 @@ def images = [
   'docker_ubuntu-26.04_arm64',
 ]
 
+def imagesToBuild = []
+
 String getProvider(String image) { image.split('_')[0] }
 String getAgentType(String image) { image.split('_')[1] }
 String getArchitecture(String image) { image.split('_')[2] }
@@ -139,6 +141,7 @@ node('linux-arm64-docker') {
         agentTypes += agentTypeFamilies['linux']
         agentTypes += agentTypeFamilies['windows']
         computeTypes = allPackerProviders
+        imagesToBuild = images
       }
 
       def matrixBranches = [:]
@@ -151,18 +154,13 @@ node('linux-arm64-docker') {
         }
       }
 
-      images.each { img ->
+      imagesToBuild.each { img ->
         final String image = img
         final String computeType = getProvider(image)
         final String agentType = getAgentType(image)
         final String cpuArchitecture = getArchitecture(image)
 
         // Apply excludes logic
-        // Only build images matching the PR labels
-        if (!agentTypes.contains(agentType) || !computeTypes.contains(computeType)) {
-          return
-        }
-
         // Only build arm64 VMs when OS is Ubuntu (notValues) as Windows Server arm64 does not exist anywhere
         if (cpuArchitecture == 'arm64' && !agentType.startsWith('ubuntu-')) {
           return
