@@ -15,7 +15,7 @@ docker:
 aws:
   ubuntu:
     "26.04":
-      amd64: ami-0b064c912c726f739
+      amd64: ami-03a112ae6a20795ec
       arm64: ami-07b45131b6d42164e
   windows:
     "2025":
