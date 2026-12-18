@@ -55,8 +55,8 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String provider, String cpuArchitecture, Closure body) {
-  if (cpuArchitecture == 'amd64' && provider == 'docker') {
+def withPackerNode(String computeType, String cpuArchitecture, Closure body) {
+  if (cpuArchitecture == 'amd64' && computeType == 'docker') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
@@ -159,7 +159,7 @@ node('linux-arm64-docker') {
 
       images.each { img ->
         final String image = img
-        final String provider = getProvider(image)
+        final String computeType = getProvider(image)
         final String agentType = getAgentType(image)
         final String cpuArchitecture = getArchitecture(image)
 
@@ -170,25 +170,25 @@ node('linux-arm64-docker') {
         }
 
         // No build on Windows and Docker, not yet implemented
-        if (provider == 'docker' && agentType.split('-')[0] == 'windows') {
+        if (computeType == 'docker' && agentType.split('-')[0] == 'windows') {
           return
         }
 
         // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
         if (env.CHANGE_ID && lightweightMatrix) {
-          if (provider == 'amazon-ebs') {
+          if (computeType == 'amazon-ebs') {
             if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'arm64') {
               return
             }
           }
-          if (provider == 'azure-arm') {
+          if (computeType == 'azure-arm') {
             if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'amd64') {
               return
             }
           }
         }
 
-        def matrixKey = "${agentType}-${provider}-${cpuArchitecture}"
+        def matrixKey = "${agentType}-${computeType}-${cpuArchitecture}"
 
         matrixBranches[matrixKey] = {
           stage("Build Template - ${matrixKey}") {
@@ -210,7 +210,7 @@ node('linux-arm64-docker') {
               "PKR_VAR_agent_os_type=${osType}",
               "PKR_VAR_agent_os_version=${osVersion}",
               "PKR_VAR_architecture=${cpuArchitecture}",
-              "PKR_VAR_image_type=${provider}",
+              "PKR_VAR_image_type=${computeType}",
               "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
               "PKR_VAR_aws_use_spot=${env.TAG_NAME ? 'false' : 'true'}", // DO not use spot when publishing a release
               "PATH=${WORKSPACE}/.bin:${env.PATH}",
@@ -222,7 +222,7 @@ node('linux-arm64-docker') {
                 azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
               ]) {
                 withChecks(matrixKey) {
-                  withPackerNode(provider, cpuArchitecture) {
+                  withPackerNode(computeType, cpuArchitecture) {
                     // Validate template (for all elements)
                     sh 'packer validate ./'
 
@@ -233,7 +233,7 @@ node('linux-arm64-docker') {
 
                     // if docker and building a tag, push to dockerhub from inside the node
                     // else we would loose the docker image
-                    if (provider == 'docker' && env.TAG_NAME != null) {
+                    if (computeType == 'docker' && env.TAG_NAME != null) {
                       stage('Publish all tags for Docker image') {
                         infra.withContainerRegistry {
                           sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
