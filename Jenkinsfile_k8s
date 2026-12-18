@@ -55,8 +55,8 @@ def packerInitPlugins() {
 
 // The node to be used depends on the build type: this function executes the pipeline code block provided as "body"
 // into the correct node type based on the provided arguments
-def withPackerNode(String provider, String architecture, Closure body) {
-  if (architecture == 'amd64' && provider == 'docker') {
+def withPackerNode(String provider, String cpuArchitecture, Closure body) {
+  if (cpuArchitecture == 'amd64' && provider == 'docker') {
     node('linux-amd64-docker') {
       // Allocated outside the top-level withEnv, so it needs the same PATH
       withEnv(["PATH=${env.PATH}:/home/jenkins/.asdf/shims:/home/jenkins/.asdf/bin:/usr/local/ansible-venv/bin"]) {
@@ -161,11 +161,11 @@ node('linux-arm64-docker') {
         final String image = img
         final String provider = getProvider(image)
         final String agentType = getAgentType(image)
-        final String architecture = getArchitecture(image)
+        final String cpuArchitecture = getArchitecture(image)
 
         // Apply excludes logic
         // Only build arm64 VMs when OS is Ubuntu (notValues) as Windows Server arm64 does not exist anywhere
-        if (architecture == 'arm64' && !agentType.startsWith('ubuntu-')) {
+        if (cpuArchitecture == 'arm64' && !agentType.startsWith('ubuntu-')) {
           return
         }
 
@@ -177,18 +177,18 @@ node('linux-arm64-docker') {
         // Decrease cloud costs: only build a few cells of the matrix if the build is marked as "lightweight"
         if (env.CHANGE_ID && lightweightMatrix) {
           if (provider == 'amazon-ebs') {
-            if (agentType.startsWith('ubuntu-') && architecture == 'arm64') {
+            if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'arm64') {
               return
             }
           }
           if (provider == 'azure-arm') {
-            if (agentType.startsWith('ubuntu-') && architecture == 'amd64') {
+            if (agentType.startsWith('ubuntu-') && cpuArchitecture == 'amd64') {
               return
             }
           }
         }
 
-        def matrixKey = "${agentType}-${provider}-${architecture}"
+        def matrixKey = "${agentType}-${provider}-${cpuArchitecture}"
 
         matrixBranches[matrixKey] = {
           stage("Build Template - ${matrixKey}") {
@@ -209,7 +209,7 @@ node('linux-arm64-docker') {
               "PKR_VAR_scm_ref=${gitCommit}",
               "PKR_VAR_agent_os_type=${osType}",
               "PKR_VAR_agent_os_version=${osVersion}",
-              "PKR_VAR_architecture=${architecture}",
+              "PKR_VAR_architecture=${cpuArchitecture}",
               "PKR_VAR_image_type=${provider}",
               "PKR_VAR_azure_gallery_subscription_id=1e7d5219-acbc-4495-8629-bdbb22e9b3ed",
               "PKR_VAR_aws_use_spot=${env.TAG_NAME ? 'false' : 'true'}", // DO not use spot when publishing a release
@@ -222,7 +222,7 @@ node('linux-arm64-docker') {
                 azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
               ]) {
                 withChecks(matrixKey) {
-                  withPackerNode(provider, architecture) {
+                  withPackerNode(provider, cpuArchitecture) {
                     // Validate template (for all elements)
                     sh 'packer validate ./'
 
