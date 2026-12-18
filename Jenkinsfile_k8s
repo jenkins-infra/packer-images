@@ -31,6 +31,8 @@ def images = [
   'docker_ubuntu-26.04_arm64',
 ]
 
+def imagesToBuild = []
+
 String getProvider(String image) { image.split('_')[0] }
 String getAgentType(String image) { image.split('_')[1] }
 String getArchitecture(String image) { image.split('_')[2] }
@@ -139,6 +141,7 @@ node('linux-arm64-docker') {
         agentTypes += agentTypeFamilies['linux']
         agentTypes += agentTypeFamilies['windows']
         computeTypes = allPackerProviders
+        imagesToBuild = images
       }
 
       def matrixBranches = [:]
@@ -151,7 +154,7 @@ node('linux-arm64-docker') {
         }
       }
 
-      images.each { img ->
+      imagesToBuild.each { img ->
         final String image = img
         final String computeType = getProvider(image)
         final String agentType = getAgentType(image)
@@ -182,10 +185,8 @@ node('linux-arm64-docker') {
           }
         }
 
-        def matrixKey = "${agentType}-${computeType}-${cpuArchitecture}"
-
-        matrixBranches[matrixKey] = {
-          stage("Build Template - ${matrixKey}") {
+        matrixBranches[image] = {
+          stage("Build Template - ${image}") {
             withEnv([
               // AWS
               "AWS_DEFAULT_REGION=us-east-2",
