@@ -51,9 +51,7 @@ def packerInitPlugins() {
   withCredentials([usernamePassword(credentialsId: 'github-app-infra',usernameVariable: 'UNUSED',passwordVariable: 'PACKER_GITHUB_API_TOKEN')]) {
     // Cleanup any remnant of packer plugins on this agent
     sh 'rm -rf /home/jenkins/.config /home/jenkins/.packer*'
-    // TODO: restore before merge, for quick debug only
-    // sh 'packer init ./'
-    echo 'packer init ./'
+    sh 'packer init ./'
   }
 }
 
@@ -223,17 +221,13 @@ if (imagesToBuild) {
                     withPackerNode(computeType, cpuArchitecture) {
                       // Validate template (for all elements)
                       stage('Packer validate') {
-                        // TODO: restore before merge, for quick debug only
-                        // sh 'packer validate ./'
-                        echo 'packer validate ./'
+                        sh 'packer validate ./'
                       }
 
                       // Execute build only for this matrix cell's setup
                       stage('Packer build') {
                         retry(count: 2, conditions: [kubernetesAgent(handleNonKubernetes: true), nonresumable()]) {
-                          // TODO: restore before merge, for quick debug only
-                          // sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
-                          echo "packer build -timestamp-ui -force -only=${computeType}.${agentType.split('-')[0]} ./"
+                          sh 'packer build -timestamp-ui -force -only="${PKR_VAR_image_type}.${PKR_VAR_agent_os_type}" ./'
                         }
                       }
 
@@ -242,9 +236,7 @@ if (imagesToBuild) {
                       if (computeType == 'docker' && env.TAG_NAME != null) {
                         stage('Publish all tags for Docker image') {
                           infra.withContainerRegistry {
-                            // TODO: restore before merge, for quick debug only
-                            // sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
-                            echo "docker push --all-tags jenkinsciinfra/jenkins-agent-${agentType.split('-')[0]}-${agentType.split('-')[1]}"
+                            sh 'docker push --all-tags jenkinsciinfra/jenkins-agent-${PKR_VAR_agent_os_type}-${PKR_VAR_agent_os_version}'
                           }
                         }
                       }
