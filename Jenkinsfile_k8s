@@ -44,7 +44,9 @@ def withPackerNode(String compute_type, String cpu_architecture, Closure body) {
         def GIT_COMMIT = checkout(scm).GIT_COMMIT
 
         // New agent means new packer project to initialize (plugins)
-        packerInitPlugins()
+        stage('Packer init (amd64)') {
+          packerInitPlugins()
+        }
 
         return body.call()
       }
@@ -136,7 +138,7 @@ node('linux-arm64-docker') {
 
       // Side Tasks stage
       withEnv(["DRYRUN=${env.BRANCH_IS_PRIMARY ? 'false' : 'true'}"]) {
-        stage('Packer Init') {
+        stage('Packer Init (arm64)') {
           // Call the initializing function once for the default agent
           packerInitPlugins()
         }
