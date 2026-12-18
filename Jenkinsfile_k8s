@@ -144,6 +144,12 @@ node('linux-arm64-docker') {
         imagesToBuild = images
       }
 
+      // Select images matching the requested OS and provider labels
+      imagesToBuild = images.findAll { img ->
+        agentTypes.contains(getAgentType(img)) &&
+        computeTypes.contains(getProvider(img))
+      }
+
       def matrixBranches = [:]
 
       // Side Tasks stage
@@ -212,7 +218,7 @@ node('linux-arm64-docker') {
                 // https://plugins.jenkins.io/azure-credentials/#plugin-content-scripted-pipeline
                 azureServicePrincipal(credentialsId: 'packer-azure-serviceprincipal')
               ]) {
-                withChecks(matrixKey) {
+                withChecks(image) {
                   withPackerNode(computeType, cpuArchitecture) {
                     // Validate template (for all elements)
                     stage('Packer validate') {
@@ -236,7 +242,7 @@ node('linux-arm64-docker') {
                       }
                     }
                   }
-                  publishChecks(name: matrixKey)
+                  publishChecks(name: image)
                 }
               }
             }
