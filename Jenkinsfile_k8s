@@ -267,37 +267,33 @@ if (imagesToBuild) {
               parallel dockerInnerBranches
             }
 
-            def manifestBranches = [:]
-            dockerImages.collect { getAgentType(it) }.unique().each { anAgentType ->
-              String agentType = anAgentType
-              ['latest', env.TAG_NAME].each { tag ->
-                String publishTag = tag
-                manifestBranches["${agentType} (${publishTag})"] = {
-                  withEnv([
-                    "AGENT_TYPE=${agentType}",
-                    "PUBLISH_TAG=${publishTag}",
-                  ]) {
-                    infra.withContainerRegistry {
-                      // TODO: ensure both architectures have been built before consolidating them in a manifest
-                      sh '''
-                      docker manifest create jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:"${PUBLISH_TAG}" \
-                        --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:arm64 \
-                        --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:amd64
-                      docker manifest push jenkinsciinfra/jenkins-agent-"${AGENT_TYPE}":"${PUBLISH_TAG}"
-                      '''
+            if (env.TAG_NAME) {
+              def manifestBranches = [:]
+              dockerImages.collect { getAgentType(it) }.unique().each { anAgentType ->
+                String agentType = anAgentType
+                ['latest', env.TAG_NAME].each { tag ->
+                  String publishTag = tag
+                  manifestBranches["${agentType} (${publishTag})"] = {
+                    withEnv([
+                      "AGENT_TYPE=${agentType}",
+                      "PUBLISH_TAG=${publishTag}",
+                    ]) {
+                      infra.withContainerRegistry {
+                        // TODO: ensure both architectures have been built before consolidating them in a manifest
+                        sh '''
+                        docker manifest create jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:"${PUBLISH_TAG}" \
+                          --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:arm64 \
+                          --amend jenkinsciinfra/jenkins-agent-${AGENT_TYPE}:amd64
+                        docker manifest push jenkinsciinfra/jenkins-agent-"${AGENT_TYPE}":"${PUBLISH_TAG}"
+                        '''
+                      }
                     }
                   }
                 }
               }
-            }
-            stage('Publish manifests') {
-              if (!env.TAG_NAME) {
-                catchError(buildResult: 'SUCCESS', stageResult: 'NOT_BUILT') {
-                  error('No manifest publication on pull requests')
-                }
-                return
+              stage('Publish manifests') {
+                parallel manifestBranches
               }
-              parallel manifestBranches
             }
           }
         }
