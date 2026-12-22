@@ -26,7 +26,7 @@ sources:
     name: Get the latest Azure `{{ $os }} {{ $version }}` image version
     spec:
       command: |
-        # az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID > /dev/null
+        az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID > /dev/null
         az_image_offer={{ $offer }}
         az_image_sku={{ $sku }}
         az_publisher={{ $publisher }}
