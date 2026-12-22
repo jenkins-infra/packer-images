@@ -1,0 +1,45 @@
+---
+- name: Install the Ruby build requirements
+  ansible.builtin.apt:
+    name: "{{ ruby_build_packages }}"
+    state: present
+    install_recommends: false
+    update_cache: true
+
+- name: Add the asdf Ruby plugin
+  ansible.builtin.shell:
+    cmd: . {{ asdf_install_dir }}/asdf.sh && asdf plugin add ruby https://github.com/asdf-vm/asdf-ruby.git
+    creates: "{{ asdf_install_dir }}/plugins/ruby"
+    executable: /bin/bash
+  become: true
+  become_user: "{{ jenkins_username }}"
+
+- name: Install the Ruby versions
+  ansible.builtin.include_tasks: install_ruby_version.yml
+  loop:
+    - "{{ ruby_puppet_version }}"
+    - "{{ ruby_version }}"
+  loop_control:
+    loop_var: ruby_wanted_version
+
+# The shell script called install_ruby twice and each call ended with "asdf global", so
+# the version from the LAST call won. That is ruby_version, set once here rather than
+# inside the loop, which would otherwise rewrite the default on every run.
+- name: Read the current default Ruby
+  ansible.builtin.shell:
+    cmd: . {{ asdf_install_dir }}/asdf.sh && asdf current ruby
+    executable: /bin/bash
+  become: true
+  become_user: "{{ jenkins_username }}"
+  register: asdf_current_ruby
+  changed_when: false
+  failed_when: false
+
+- name: Set Ruby {{ ruby_version }} as the default
+  ansible.builtin.shell:
+    cmd: . {{ asdf_install_dir }}/asdf.sh && asdf global ruby {{ ruby_version }}
+    executable: /bin/bash
+  become: true
+  become_user: "{{ jenkins_username }}"
+  when: ruby_version not in asdf_current_ruby.stdout
+  changed_when: true
