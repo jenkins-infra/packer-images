@@ -1,6 +1,7 @@
-{{ range $windowsVersion := .windowsVersions }}
-{{ $version := $windowsVersion.version }}
-{{ $awsDescription := $windowsVersion.awsDescription }}
+{{ range $imageVersion := .baseImageVersions }}
+{{ if ne $imageVersion.os "windows" }}{{ continue }}{{ end }}
+{{ $version := $imageVersion.version }}
+{{ $awsDescription := $imageVersion.awsDescription }}
 ---
 name: Bump AWS `windows {{ $version }} AMD64` AMI ID
 

@@ -13,7 +13,23 @@ jdks:
   - major: 21
   - major: 25
 
-windowsVersions:
-  - version: 2025
+baseImageVersions:
+  - os: windows
+    version: 2025
+    cpuArch: amd64
     awsDescription: Microsoft Windows Server 2025 Core Locale English AMI provided by Amazon
+    azurePublisher: MicrosoftWindowsServer
     azureOffer: WindowsServer
+    azureSku: 2025-datacenter-core-g2
+  - os: ubuntu
+    version: 26.04
+    cpuArch: amd64
+    azurePublisher: Canonical
+    azureOffer: ubuntu-26_04-lts
+    azureSku: server
+  - os: ubuntu
+    version: 26.04
+    cpuArch: arm64
+    azurePublisher: Canonical
+    azureOffer: ubuntu-26_04-lts
+    azureSku: server-arm64
