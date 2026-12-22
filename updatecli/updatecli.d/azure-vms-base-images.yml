@@ -1,0 +1,68 @@
+{{ range $baseImageVersions := .baseImageVersions }}
+{{ $version := $baseImageVersions.version }}
+{{ $offer := $baseImageVersions.azureOffer }}
+{{ $sku := $baseImageVersions.azureSku }}
+{{ $publisher := $baseImageVersions.azurePublisher }}
+{{ $os := $baseImageVersions.os }}
+{{ $cpuArch := $baseImageVersions.cpuArch }}
+---
+name: Bump Azure `{{ $os }} {{ $version }}` image version
+
+scms:
+  default:
+    kind: github
+    spec:
+      user: "{{ $.github.user }}"
+      email: "{{ $.github.email }}"
+      owner: "{{ $.github.owner }}"
+      repository: "{{ $.github.repository }}"
+      token: "{{ requiredEnv $.github.token }}"
+      username: "{{ $.github.username }}"
+      branch: "{{ $.github.branch }}"
+
+sources:
+  lastReleaseVersion:
+    kind: shell
+    name: Get the latest Azure `{{ $os }} {{ $version }}` image version
+    spec:
+      command: |
+        # az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID > /dev/null
+        az_image_offer={{ $offer }}
+        az_image_sku={{ $sku }}
+        az_publisher={{ $publisher }}
+        az_location=eastus2
+
+        # Note: the az query repeats values as the flags (offer, sku, etc.) are using partial (instead of strict) matching. Omitting the flags makes the request really slow (50s vs 2s)
+        result="$(az vm image list --location "${az_location}" --publisher "${az_publisher}" --offer "${az_image_offer}" --sku "${az_image_sku}" --all --query "[?offer=='${az_image_offer}' && sku=='${az_image_sku}' && imageDeprecationStatus.imageState=='Active'].version" -o tsv | sort -u | tail -n 1)"
+        test -n "${result}"
+        echo "${result}"
+      environments:
+        - name: PATH
+        - name: AZURE_CLIENT_ID
+        - name: AZURE_CLIENT_SECRET
+        - name: AZURE_TENANT_ID
+
+targets:
+  updateVersion:
+    name: Update Azure `{{ $os }} {{ $version }}` image version in locals
+    sourceid: lastReleaseVersion
+    kind: yaml
+    spec:
+      engine: yamlpath
+      file: ./images-versions.yaml
+      key: $.azure.{{ $os }}["{{ $version }}"].{{ $cpuArch }}
+    scmid: default
+
+actions:
+  default:
+    kind: github/pullrequest
+    scmid: default
+    spec:
+      title: Bump Azure `{{ $os }} {{ $version }} {{ $cpuArch }}` image version
+      description: "Update Azure images for {{ $os }} {{ $version }}"
+      labels:
+        - enhancement
+        - packer-azure-arm
+        - "{{ $os }}-{{ $version }}"
+...
+{{ end }}
