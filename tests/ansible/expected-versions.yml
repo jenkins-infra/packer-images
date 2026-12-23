@@ -27,7 +27,7 @@ jdk21_version: 21.0.13.1+2
 jdk25_version: 25.0.5.1+2
 jdk8_version: 1.8.0_514-b01
 jdk_current_default_major_version: 21
-jenkins_remoting_version: 3398.v6017b_7079644
+jenkins_remoting_version: 3402.vb_78260a_fb_478
 jq_version: 1.8.2
 jxreleaseversion_version: 2.10.9
 kubectl_version: 1.35.12
