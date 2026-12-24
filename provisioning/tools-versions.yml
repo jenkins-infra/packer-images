@@ -23,7 +23,7 @@ helm_git_version: 1.5.2
 helm_secrets_version: 4.7.12
 helm_version: 4.3.3
 helmfile_version: 1.9.0
-jenkins_remoting_version: 3402.vb_78260a_fb_478
+jenkins_remoting_version: 3403.v9b_0a_97a_ee535
 jq_version: 1.8.2
 jxreleaseversion_version: 2.10.9
 kubectl_version: 1.35.12
