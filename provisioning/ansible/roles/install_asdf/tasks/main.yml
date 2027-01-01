@@ -1,0 +1,56 @@
+---
+- name: Create the asdf installation directory
+  ansible.builtin.file:
+    path: "{{ asdf_install_dir }}"
+    state: directory
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+    mode: "0755"
+
+# The archive's top level directory carries the version (asdf-<version>), hence the
+# strip. The creates guard replaces the early return the shell function had.
+- name: Download and extract asdf
+  ansible.builtin.unarchive:
+    src: https://github.com/asdf-vm/asdf/archive/refs/tags/v{{ asdf_version }}.tar.gz
+    dest: "{{ asdf_install_dir }}"
+    extra_opts: [--strip-components=1]
+    creates: "{{ asdf_install_dir }}/asdf.sh"
+    remote_src: true
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+
+- name: Source asdf from the Jenkins user profile
+  ansible.builtin.lineinfile:
+    path: "{{ jenkins_userhome }}/.bashrc"
+    line: ". {{ asdf_install_dir }}/asdf.sh"
+    create: true
+    owner: "{{ jenkins_username }}"
+    group: "{{ jenkins_groupname }}"
+    mode: "0644"
+
+# The shell function ran an unconditional `chown -R`. The file module can only express
+# that as recurse: true, which reports changed on every run even when every path is
+# already correct, so this checks first and only chowns when something really is wrong.
+- name: Look for anything in the Jenkins home not owned by the Jenkins user
+  ansible.builtin.command:
+    cmd: >-
+      find {{ jenkins_userhome }}
+      ( ! -user {{ jenkins_username }} -o ! -group {{ jenkins_groupname }} )
+      -print -quit
+  register: asdf_home_unowned
+  changed_when: false
+
+- name: Make sure the Jenkins home is owned by the Jenkins user
+  ansible.builtin.command:
+    cmd: chown -R {{ jenkins_username }}:{{ jenkins_groupname }} {{ jenkins_userhome }}
+  when: asdf_home_unowned.stdout | length > 0
+  changed_when: true
+
+# asdf has to come FIRST in the PATH so its shims win over any distribution package,
+# so this prepends rather than appends. Needs to be system wide for the docker packer
+# source. The negative lookahead keeps it idempotent.
+- name: Add asdf to the front of the system wide PATH
+  ansible.builtin.replace:
+    path: /etc/environment
+    regexp: '^PATH="((?!{{ asdf_install_dir }}/shims).*)"$'
+    replace: 'PATH="{{ asdf_install_dir }}/shims:{{ asdf_install_dir }}/bin:\1"'
