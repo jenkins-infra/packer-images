@@ -45,7 +45,7 @@ ruby_puppet_version: 2.6.10
 ruby_version: 3.4.8
 sops_version: 3.13.3
 terraform_version: 1.17.3
-typos_version: 1.53.0
+typos_version: 1.54.0
 updatecli_version: 0.127.0
 vs_buildtools_version_legacy: 16
 vs_buildtools_version: stable
